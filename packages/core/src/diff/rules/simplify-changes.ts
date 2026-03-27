@@ -34,7 +34,15 @@ const simpleChangeTypes = new Set([
   ChangeType.EnumValueDeprecationReasonChanged,
 
   ChangeType.FieldDeprecationReasonAdded,
+  ChangeType.FieldArgumentDeprecationAdded,
+  ChangeType.FieldArgumentDeprecationRemoved,
+  ChangeType.FieldArgumentDeprecationReasonChanged,
+  ChangeType.FieldArgumentDeprecationReasonAdded,
   ChangeType.InputFieldAdded,
+  ChangeType.InputFieldDeprecationAdded,
+  ChangeType.InputFieldDeprecationRemoved,
+  ChangeType.InputFieldDeprecationReasonChanged,
+  ChangeType.InputFieldDeprecationReasonAdded,
   ChangeType.TypeAdded,
 ]);
 

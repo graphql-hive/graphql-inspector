@@ -7,6 +7,7 @@ import {
   isVoid,
 } from '../utils/compare.js';
 import { defaultValuesAreEqual } from '../utils/graphql.js';
+import { isDeprecated } from '../utils/is-deprecated.js';
 import {
   directiveUsageAdded,
   directiveUsageChanged,
@@ -15,6 +16,11 @@ import {
 import {
   inputFieldAdded,
   inputFieldDefaultValueChanged,
+  inputFieldDeprecationAdded,
+  inputFieldDeprecationReasonAdded,
+  inputFieldDeprecationReasonChanged,
+  inputFieldDeprecationReasonRemoved,
+  inputFieldDeprecationRemoved,
   inputFieldDescriptionAdded,
   inputFieldDescriptionChanged,
   inputFieldDescriptionRemoved,
@@ -22,6 +28,8 @@ import {
   inputFieldTypeChanged,
 } from './changes/input.js';
 import { AddChange } from './schema.js';
+
+const DEPRECATION_REASON_DEFAULT = 'No longer supported';
 
 export function changesInInputObject(
   oldInput: GraphQLInputObjectType | null,
@@ -78,6 +86,30 @@ function changesInInputField(
       addChange(inputFieldDescriptionRemoved(input, oldField!));
     } else {
       addChange(inputFieldDescriptionChanged(input, oldField!, newField));
+    }
+  }
+
+  if (isVoid(oldField) || !isDeprecated(oldField)) {
+    if (isDeprecated(newField)) {
+      addChange(inputFieldDeprecationAdded(input, newField));
+    }
+  } else if (!isDeprecated(newField)) {
+    if (isDeprecated(oldField)) {
+      addChange(inputFieldDeprecationRemoved(input, oldField));
+    }
+  } else if (isNotEqual(oldField.deprecationReason, newField.deprecationReason)) {
+    if (
+      isVoid(oldField.deprecationReason) ||
+      oldField.deprecationReason === DEPRECATION_REASON_DEFAULT
+    ) {
+      addChange(inputFieldDeprecationReasonAdded(input, newField));
+    } else if (
+      isVoid(newField.deprecationReason) ||
+      newField.deprecationReason === DEPRECATION_REASON_DEFAULT
+    ) {
+      addChange(inputFieldDeprecationReasonRemoved(input, oldField));
+    } else {
+      addChange(inputFieldDeprecationReasonChanged(input, oldField, newField));
     }
   }
 
