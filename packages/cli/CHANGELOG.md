@@ -1,5 +1,24 @@
 # @graphql-inspector/cli
 
+## 7.0.11
+
+### Patch Changes
+
+- [#3013](https://github.com/graphql-hive/graphql-inspector/pull/3013)
+  [`eaf325b`](https://github.com/graphql-hive/graphql-inspector/commit/eaf325b0d2831d29b154d1c61344e12c8e66540c)
+  Thanks [@eddeee888](https://github.com/eddeee888)! - Fix the Docker image crashing on startup with
+  a missing `code-loader` module. The CLI now imports its loaders and commands statically instead of
+  resolving them by name at runtime, so they are always bundled and found regardless of the package
+  manager's `node_modules` layout.
+
+- Updated dependencies []:
+  - @graphql-inspector/audit-command@6.0.11
+  - @graphql-inspector/coverage-command@7.0.11
+  - @graphql-inspector/diff-command@7.0.11
+  - @graphql-inspector/introspect-command@6.0.11
+  - @graphql-inspector/similar-command@6.0.11
+  - @graphql-inspector/validate-command@6.0.11
+
 ## 7.0.10
 
 ### Patch Changes
