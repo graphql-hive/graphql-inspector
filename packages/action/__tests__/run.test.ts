@@ -281,7 +281,9 @@ describe('Inspector Action', () => {
 
       expect(mockCreateCheck).not.toHaveBeenCalled();
       expect(mockUpdateCheckRun).not.toHaveBeenCalled();
-      expect(core.setFailed).toHaveBeenCalledWith(CheckConclusion.Failure);
+      expect(core.setFailed).toHaveBeenCalledWith(
+        'Something is wrong with your schema. If these breaking changes are expected, add the `approved-breaking-change` label to pull request #1 and re-run this check.',
+      );
       expect(core.setOutput).toHaveBeenCalledWith('changes', '3');
       expect(core.setOutput).toHaveBeenCalledWith('breaking-changes', [
         "Field 'Query.value' changed type from 'String' to 'Int'",
@@ -324,6 +326,87 @@ describe('Inspector Action', () => {
       expect(mockUpdateCheckRun).not.toHaveBeenCalled();
       expect(core.setFailed).not.toHaveBeenCalled();
       expect(core.setOutput).toHaveBeenCalledWith('changes', '3');
+    });
+  });
+
+  describe('approve-label', () => {
+    beforeEach(() => {
+      mockSchemasWithAllChangeLevels();
+    });
+
+    it.each([
+      { input: '', label: 'approved-breaking-change' },
+      { input: 'expected-breaking-change', label: 'expected-breaking-change' },
+    ])('names the "$label" label in the summary of a failed check', async ({ input, label }) => {
+      setInputs({ 'approve-label': input });
+
+      await run();
+
+      const result = mockUpdateCheckRun.mock.calls[0][2];
+      expect(result.conclusion).toBe(CheckConclusion.Failure);
+      expect(result.output.summary).toContain(
+        `> If these breaking changes are expected, add the \`${label}\` label to pull request #1 and re-run this check.`,
+      );
+    });
+
+    it('does not suggest the label when there is no pull request to add it to', async () => {
+      setInputs({});
+      mockGetAssociatedPullRequest.mockResolvedValue(null);
+
+      await run();
+
+      const result = mockUpdateCheckRun.mock.calls[0][2];
+      expect(result.conclusion).toBe(CheckConclusion.Failure);
+      expect(result.output.summary).not.toContain('approved-breaking-change');
+    });
+
+    it('fails the action without a suggestion when the check is disabled and there is no pull request', async () => {
+      setInputs({ 'create-action-check': 'false' });
+      mockGetAssociatedPullRequest.mockResolvedValue(null);
+
+      await run();
+
+      expect(core.setFailed).toHaveBeenCalledWith('Something is wrong with your schema.');
+    });
+
+    it('says the label approved the breaking changes instead of suggesting it', async () => {
+      setInputs({});
+      mockGetAssociatedPullRequest.mockResolvedValue({
+        state: 'open',
+        number: 1,
+        labels: [{ name: 'approved-breaking-change' }],
+        base: { ref: 'master' },
+      } as PullRequest);
+
+      await run();
+
+      const result = mockUpdateCheckRun.mock.calls[0][2];
+      expect(result.conclusion).toBe(CheckConclusion.Success);
+      expect(result.output.summary).toContain(
+        '> Breaking changes were approved with the `approved-breaking-change` label.',
+      );
+      expect(result.output.summary).not.toContain('If these breaking changes are expected');
+    });
+
+    it('does not mention the label when fail-on-breaking is disabled', async () => {
+      setInputs({ 'fail-on-breaking': 'false' });
+
+      await run();
+
+      const result = mockUpdateCheckRun.mock.calls[0][2];
+      expect(result.conclusion).toBe(CheckConclusion.Success);
+      expect(result.output.summary).not.toContain('approved-breaking-change');
+    });
+
+    it('does not mention the label when there are no breaking changes', async () => {
+      // This rule turns all changes into dangerous ones
+      setInputs({ rules: 'example/rules/custom-rule.js' });
+
+      await run();
+
+      const result = mockUpdateCheckRun.mock.calls[0][2];
+      expect(result.conclusion).toBe(CheckConclusion.Success);
+      expect(result.output.summary).not.toContain('approved-breaking-change');
     });
   });
 

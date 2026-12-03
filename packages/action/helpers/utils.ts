@@ -37,7 +37,12 @@ export function splitChangesIntoGroups(changes: Change[]): GroupedChanges {
   };
 }
 
-export function createSummary(changes: Change[], summaryLimit: number, isLegacyConfig = false) {
+export function createSummary(
+  changes: Change[],
+  summaryLimit: number,
+  isLegacyConfig = false,
+  note?: string,
+) {
   const groupedChanges = splitChangesIntoGroups(changes);
 
   const summary: string[] = [
@@ -47,6 +52,10 @@ export function createSummary(changes: Change[], summaryLimit: number, isLegacyC
     `Dangerous: ${groupedChanges.dangerous.length}`,
     `Safe: ${groupedChanges.safe.length}`,
   ];
+
+  if (note) {
+    summary.push(['', `> ${note}`, ''].join('\n'));
+  }
 
   if (isLegacyConfig) {
     summary.push(

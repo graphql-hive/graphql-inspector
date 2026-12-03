@@ -125,9 +125,12 @@ Fail on breaking changes (`true` by default).
 
 ### `approve-label`
 
-Label to mark Pull Request introducing breaking changes as safe and expected By default, GraphQL
-Inspector fails the Pull Request when it detects any breaking changes (`approved-breaking-change` by
-default).
+Label that marks a Pull Request introducing breaking changes as safe and expected
+(`approved-breaking-change` by default).
+
+By default, GraphQL Inspector fails the Pull Request when it detects any breaking changes. To accept
+them, apply the `approved-breaking-change` label to the Pull Request, or define your own label in
+`approve-label`:
 
 ```yaml
 - uses: graphql-hive/graphql-inspector@master
@@ -136,8 +139,32 @@ default).
     approve-label: expected-breaking-change
 ```
 
-To mark the breaking change as safe, apply the `approved-breaking-change` label or define your own
-in `approve-label`.
+When the check fails on a Pull Request, its summary names the label to apply, so contributors do not
+need to look it up in the workflow file:
+
+```text
+> If these breaking changes are expected, add the `expected-breaking-change` label to pull request #42 and re-run this check.
+```
+
+With `create-action-check: false` there is no summary, so the same sentence is added to the failure
+message of the action instead. Nothing is suggested when the commit has no associated Pull Request,
+because there is nothing to label.
+
+Once the label is applied and the check runs again, it passes and the summary says why:
+
+```text
+> Breaking changes were approved with the `expected-breaking-change` label.
+```
+
+The label is read when the action runs, so adding it does not change a check that has already
+finished. Re-run the check, or let GitHub run the workflow again whenever a label is added or
+removed:
+
+```yaml
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+```
 
 ### `endpoint`
 
