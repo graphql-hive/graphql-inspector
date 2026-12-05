@@ -1,5 +1,16 @@
 # @graphql-inspector/core
 
+## 8.2.1
+
+### Patch Changes
+
+- [#3018](https://github.com/graphql-hive/graphql-inspector/pull/3018)
+  [`b466a9a`](https://github.com/graphql-hive/graphql-inspector/commit/b466a9af5e621b5e2baf4b1bc7d548f035d73464)
+  Thanks [@jdolle](https://github.com/jdolle)! - The `ignoreDescriptionChanges` rule now also
+  ignores descriptions that are added to or removed from a type (`TYPE_DESCRIPTION_ADDED` and
+  `TYPE_DESCRIPTION_REMOVED`). Previously only `TYPE_DESCRIPTION_CHANGED` was ignored, so adding or
+  removing a type description was still reported.
+
 ## 8.2.0
 
 ### Minor Changes

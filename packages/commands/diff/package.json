@@ -1,6 +1,6 @@
 {
   "name": "@graphql-inspector/diff-command",
-  "version": "7.0.11",
+  "version": "7.0.12",
   "type": "module",
   "description": "Compare GraphQL Schemas",
   "repository": {

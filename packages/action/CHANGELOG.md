@@ -1,5 +1,22 @@
 # @graphql-inspector/action
 
+## 6.3.0
+
+### Minor Changes
+
+- [#3019](https://github.com/graphql-hive/graphql-inspector/pull/3019)
+  [`bbc6c2e`](https://github.com/graphql-hive/graphql-inspector/commit/bbc6c2ef48c3445d68342b4d1cc40215abf37cf2)
+  Thanks [@jdolle](https://github.com/jdolle)! - A check that fails on breaking changes now names
+  the `approve-label` to add to the pull request in its summary, and a check that passed because of
+  that label says so. With `create-action-check: false`, the failure message changes from `failure`
+  to `Something is wrong with your schema.` followed by the same label suggestion.
+
+### Patch Changes
+
+- Updated dependencies
+  [[`b466a9a`](https://github.com/graphql-hive/graphql-inspector/commit/b466a9af5e621b5e2baf4b1bc7d548f035d73464)]:
+  - @graphql-inspector/core@8.2.1
+
 ## 6.2.12
 
 ### Patch Changes

@@ -1,5 +1,13 @@
 # @graphql-inspector/similar-command
 
+## 6.0.12
+
+### Patch Changes
+
+- Updated dependencies
+  [[`b466a9a`](https://github.com/graphql-hive/graphql-inspector/commit/b466a9af5e621b5e2baf4b1bc7d548f035d73464)]:
+  - @graphql-inspector/core@8.2.1
+
 ## 6.0.11
 
 ### Patch Changes
