@@ -1,7 +1,10 @@
 name: release
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Only pull request runs are cancelled when superseded. A run on push publishes to npm and then
+  # builds the multi-arch Docker image, which takes several minutes. Cancelling it mid-build would
+  # lose the `v<version>`/`latest` image, because the next run sees nothing left to publish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 on:
   push:
