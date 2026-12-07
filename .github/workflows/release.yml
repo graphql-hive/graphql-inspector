@@ -29,6 +29,16 @@ jobs:
     secrets:
       githubToken: ${{ secrets.GITHUB_TOKEN }}
 
+  docker:
+    needs: stable
+    if:
+      needs.stable.outputs.published == 'true' && contains(needs.stable.outputs.publishedPackages,
+      '"@graphql-inspector/cli"')
+    uses: ./.github/workflows/docker.yml
+    with:
+      release: true
+    secrets: inherit
+
   alpha:
     if:
       github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name ==
