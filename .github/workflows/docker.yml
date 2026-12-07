@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Docker image tag to publish (does not move `latest`)
+        description: Docker image tag to publish e.g. `latest`, `alpha`, v8.1.0
         default: alpha
         required: true
   workflow_call:
