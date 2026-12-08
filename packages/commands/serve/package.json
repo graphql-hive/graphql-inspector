@@ -15,7 +15,7 @@
   },
   "license": "MIT",
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=22.18.0"
   },
   "main": "dist/cjs/index.js",
   "module": "dist/esm/index.js",
@@ -66,7 +66,7 @@
   "dependencies": {
     "@graphql-inspector/commands": "workspace:^",
     "@graphql-inspector/logger": "workspace:^",
-    "graphql-yoga": "^5.22.0",
+    "graphql-yoga": "^6.1.1",
     "open": "^8.4.2",
     "tslib": "~2.6.2"
   },
