@@ -254,6 +254,27 @@ describe('argument', () => {
       expect(changes.map(c => c.type)).toEqual(['FIELD_ARGUMENT_DEFAULT_CHANGED']);
     });
 
+    test('added scalar default is reported (#2644)', async () => {
+      const a = buildSchema(/* GraphQL */ `
+        type Query {
+          getData(state: Boolean): String
+        }
+      `);
+      const b = buildSchema(/* GraphQL */ `
+        type Query {
+          getData(state: Boolean = true): String
+        }
+      `);
+
+      const change = findFirstChangeByPath(await diff(a, b), 'Query.getData.state');
+
+      expect(change.type).toEqual('FIELD_ARGUMENT_DEFAULT_CHANGED');
+      expect(change.criticality.level).toEqual(CriticalityLevel.Dangerous);
+      expect(change.message).toEqual(
+        "Argument 'Query.getData(state:)' default value 'true' was added",
+      );
+    });
+
     test('changed input object default is reported', async () => {
       const sdl = (value: number) => /* GraphQL */ `
         input Filter {
