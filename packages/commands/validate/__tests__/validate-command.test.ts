@@ -132,6 +132,8 @@ describe('validate', () => {
     await mockCommand(validate, 'validate "*.graphql" schema.graphql');
 
     expect(spyReporter).toHaveBeenCalledNormalized('in with-deprecated-only.graphql');
-    expect(spyReporter).toHaveBeenCalledNormalized('The field Post.deprecatedTitle is deprecated. Will be deleted');
-  })
+    expect(spyReporter).toHaveBeenCalledNormalized(
+      'The field Post.deprecatedTitle is deprecated. Will be deleted',
+    );
+  });
 });
