@@ -9,9 +9,15 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Docker image tag to publish (does not move `latest`)
+        description: Docker image tag to publish e.g. `latest`, `alpha`, `v8.1.0`
         default: alpha
         required: true
+  workflow_call:
+    inputs:
+      release:
+        description: Publish the CLI release image as `v<cli version>` and `latest`
+        type: boolean
+        default: false
 
 jobs:
   push_to_registry:
@@ -21,6 +27,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
 
+      - name: Read CLI version
+        id: cli
+        if: inputs.release
+        run: echo "version=$(jq -r .version packages/cli/package.json)" >> "$GITHUB_OUTPUT"
+
       - name: Extract metadata (tags, labels) for Docker
         id: meta
         uses: docker/metadata-action@818d4b7b91585d195f67373fd9cb0332e31a7175 # v4
@@ -28,7 +39,9 @@ jobs:
           images: kamilkisiela/graphql-inspector
           tags: |
             type=raw,value=${{ inputs.tag }},enable=${{ github.event_name == 'workflow_dispatch' }}
-            type=ref,event=branch,enable=${{ github.event_name == 'push' }}
+            type=raw,value=v${{ steps.cli.outputs.version }},enable=${{ inputs.release == true }}
+            type=raw,value=latest,enable=${{ inputs.release == true }}
+            type=ref,event=branch,enable=${{ github.event_name == 'push' && !inputs.release }}
             type=ref,event=tag
 
       - name: Set up QEMU

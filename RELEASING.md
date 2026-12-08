@@ -22,10 +22,11 @@ The image is published to
 
 ### Automatic builds
 
-| Trigger                       | Docker tags published |
-| ----------------------------- | --------------------- |
-| Push to `master`              | `master`              |
-| Push a git tag, e.g. `v7.1.0` | `v7.1.0` and `latest` |
+| Trigger                                         | Docker tags published         |
+| ----------------------------------------------- | ----------------------------- |
+| Push to `master`                                | `master`                      |
+| Push a git tag, e.g. `v7.1.0`                   | `v7.1.0` and `latest`         |
+| Release that publishes `@graphql-inspector/cli` | `v<cli version>` and `latest` |
 
 > [!WARNING]
 >
@@ -33,7 +34,11 @@ The image is published to
 > Use a manual build for prereleases instead.
 
 Merging the "Upcoming Release Changes" pull request does not create a git tag that triggers this
-workflow, so it only refreshes the `master` image.
+workflow. Instead, when the release publishes `@graphql-inspector/cli`, `release.yml` runs this
+workflow and publishes `v<cli version>` (read from `packages/cli/package.json`) and `latest`. The
+merge also pushes to `master`, so the `master` image is refreshed as well. A release that does not
+publish the CLI leaves the versioned image and `latest` unchanged. The git-tag warning above still
+applies to any git tag you push yourself.
 
 ### Manual builds
 
