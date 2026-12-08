@@ -1,4 +1,4 @@
-import { buildSchema } from 'graphql';
+import { buildClientSchema, buildSchema, introspectionFromSchema } from 'graphql';
 import { CriticalityLevel, diff } from '../../src/index.js';
 import { findChangesByPath, findFirstChangeByPath } from '../../utils/testing.js';
 
@@ -7,8 +7,8 @@ describe('argument', () => {
     const a = buildSchema(/* GraphQL */ `
       type Query {
         f(
-          a: String! @deprecated(reason: "OLD"),
-          b: String! @deprecated(reason: "BBB"),
+          a: String! @deprecated(reason: "OLD")
+          b: String! @deprecated(reason: "BBB")
           c: String!
         ): String
       }
@@ -16,8 +16,8 @@ describe('argument', () => {
     const b = buildSchema(/* GraphQL */ `
       type Query {
         f(
-          a: String! @deprecated(reason: "NEW"),
-          b: String!,
+          a: String! @deprecated(reason: "NEW")
+          b: String!
           c: String! @deprecated(reason: "CCC")
         ): String
       }
@@ -32,12 +32,12 @@ describe('argument', () => {
 
     expect(change.a.type).toEqual('FIELD_ARGUMENT_DEPRECATION_REASON_CHANGED');
     expect(change.a.message).toEqual(
-      "Deprecation reason on argument 'a' on field 'Query.f' has changed from 'OLD' to 'NEW'",
+      "Deprecation reason on argument 'Query.f(a:)' has changed from 'OLD' to 'NEW'",
     );
     expect(change.b.type).toEqual('FIELD_ARGUMENT_DEPRECATION_REMOVED');
-    expect(change.b.message).toEqual("Argument 'b' on field 'Query.f' is no longer deprecated");
+    expect(change.b.message).toEqual("Argument 'Query.f(b:)' is no longer deprecated");
     expect(change.c.type).toEqual('FIELD_ARGUMENT_DEPRECATION_ADDED');
-    expect(change.c.message).toEqual("Argument 'c' on field 'Query.f' is deprecated");
+    expect(change.c.message).toEqual("Argument 'Query.f(c:)' is deprecated");
   });
 
   test('argument deprecation added / removed', async () => {
@@ -59,9 +59,9 @@ describe('argument', () => {
     };
 
     expect(change.a.type).toEqual('FIELD_ARGUMENT_DEPRECATION_REMOVED');
-    expect(change.a.message).toEqual("Argument 'a' on field 'Query.f' is no longer deprecated");
+    expect(change.a.message).toEqual("Argument 'Query.f(a:)' is no longer deprecated");
     expect(change.b.type).toEqual('FIELD_ARGUMENT_DEPRECATION_ADDED');
-    expect(change.b.message).toEqual("Argument 'b' on field 'Query.f' is deprecated");
+    expect(change.b.message).toEqual("Argument 'Query.f(b:)' is deprecated");
   });
 
   test('argument deprecation added w/reason', async () => {
@@ -86,6 +86,64 @@ describe('argument', () => {
       fieldName: 'f',
       typeName: 'Query',
     });
+  });
+
+  test('argument deprecation reason added to / removed from a deprecated argument', async () => {
+    const a = buildSchema(/* GraphQL */ `
+      type Query {
+        f(a: String @deprecated, b: String @deprecated(reason: "BBB")): String
+      }
+    `);
+    const b = buildSchema(/* GraphQL */ `
+      type Query {
+        f(a: String @deprecated(reason: "AAA"), b: String @deprecated): String
+      }
+    `);
+
+    const changes = await diff(a, b);
+    const change = {
+      a: findFirstChangeByPath(changes, 'Query.f.a.@deprecated'),
+      b: findFirstChangeByPath(changes, 'Query.f.b.@deprecated'),
+    };
+
+    expect(change.a.type).toEqual('FIELD_ARGUMENT_DEPRECATION_REASON_ADDED');
+    expect(change.a.criticality.level).toEqual(CriticalityLevel.NonBreaking);
+    expect(change.a.message).toEqual("Argument 'Query.f(a:)' has deprecation reason 'AAA'");
+    expect(change.b.type).toEqual('FIELD_ARGUMENT_DEPRECATION_REASON_REMOVED');
+    expect(change.b.criticality.level).toEqual(CriticalityLevel.NonBreaking);
+    expect(change.b.message).toEqual("Deprecation reason was removed from argument 'Query.f(b:)'");
+  });
+
+  test('argument deprecation changes between schemas without an AST', async () => {
+    // A schema built from introspection has no directives to compare, only `deprecationReason`.
+    const fromIntrospection = (sdl: string) =>
+      buildClientSchema(introspectionFromSchema(buildSchema(sdl), { inputValueDeprecation: true }));
+    const a = fromIntrospection(/* GraphQL */ `
+      type Query {
+        f(
+          a: String
+          b: String @deprecated(reason: "BBB")
+          c: String @deprecated(reason: "OLD")
+        ): String
+      }
+    `);
+    const b = fromIntrospection(/* GraphQL */ `
+      type Query {
+        f(
+          a: String @deprecated(reason: "AAA")
+          b: String
+          c: String @deprecated(reason: "NEW")
+        ): String
+      }
+    `);
+
+    const changes = await diff(a, b);
+
+    expect(changes.map(change => [change.type, change.path])).toEqual([
+      ['FIELD_ARGUMENT_DEPRECATION_ADDED', 'Query.f.a.@deprecated'],
+      ['FIELD_ARGUMENT_DEPRECATION_REMOVED', 'Query.f.b.@deprecated'],
+      ['FIELD_ARGUMENT_DEPRECATION_REASON_CHANGED', 'Query.f.c.@deprecated'],
+    ]);
   });
 
   test('added non-nullable with default value', async () => {

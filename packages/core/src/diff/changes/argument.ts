@@ -168,13 +168,18 @@ function fieldArgumentDeprecationPath(meta: {
   fieldName: string;
   argumentName: string;
 }) {
-  return [meta.typeName, meta.fieldName, meta.argumentName, `@${GraphQLDeprecatedDirective.name}`].join(
-    '.',
-  );
+  return [
+    meta.typeName,
+    meta.fieldName,
+    meta.argumentName,
+    `@${GraphQLDeprecatedDirective.name}`,
+  ].join('.');
 }
 
-function buildFieldArgumentDeprecatedAddedMessage(args: FieldArgumentDeprecationAddedChange['meta']) {
-  return `Argument '${args.argumentName}' on field '${args.typeName}.${args.fieldName}' is deprecated`;
+function buildFieldArgumentDeprecatedAddedMessage(
+  args: FieldArgumentDeprecationAddedChange['meta'],
+): string {
+  return `Argument '${args.typeName}.${args.fieldName}(${args.argumentName}:)' is deprecated`;
 }
 
 export function fieldArgumentDeprecationAddedFromMeta(args: FieldArgumentDeprecationAddedChange) {
@@ -205,13 +210,15 @@ export function fieldArgumentDeprecationAdded(
   });
 }
 
-export function fieldArgumentDeprecationRemovedFromMeta(args: FieldArgumentDeprecationRemovedChange) {
+export function fieldArgumentDeprecationRemovedFromMeta(
+  args: FieldArgumentDeprecationRemovedChange,
+) {
   return {
     type: ChangeType.FieldArgumentDeprecationRemoved,
     criticality: {
       level: CriticalityLevel.NonBreaking,
     },
-    message: `Argument '${args.meta.argumentName}' on field '${args.meta.typeName}.${args.meta.fieldName}' is no longer deprecated`,
+    message: `Argument '${args.meta.typeName}.${args.meta.fieldName}(${args.meta.argumentName}:)' is no longer deprecated`,
     meta: args.meta,
     path: fieldArgumentDeprecationPath(args.meta),
   } as const;
@@ -234,10 +241,10 @@ export function fieldArgumentDeprecationRemoved(
 
 function buildFieldArgumentDeprecationReasonChangedMessage(
   args: FieldArgumentDeprecationReasonChangedChange['meta'],
-) {
+): string {
   const oldReason = fmt(args.oldDeprecationReason);
   const newReason = fmt(args.newDeprecationReason);
-  return `Deprecation reason on argument '${args.argumentName}' on field '${args.typeName}.${args.fieldName}' has changed from '${oldReason}' to '${newReason}'`;
+  return `Deprecation reason on argument '${args.typeName}.${args.fieldName}(${args.argumentName}:)' has changed from '${oldReason}' to '${newReason}'`;
 }
 
 export function fieldArgumentDeprecationReasonChangedFromMeta(
@@ -274,9 +281,9 @@ export function fieldArgumentDeprecationReasonChanged(
 
 function buildFieldArgumentDeprecationReasonAddedMessage(
   args: FieldArgumentDeprecationReasonAddedChange['meta'],
-) {
+): string {
   const reason = fmt(args.addedDeprecationReason);
-  return `Argument '${args.argumentName}' on field '${args.typeName}.${args.fieldName}' has deprecation reason '${reason}'`;
+  return `Argument '${args.typeName}.${args.fieldName}(${args.argumentName}:)' has deprecation reason '${reason}'`;
 }
 
 export function fieldArgumentDeprecationReasonAddedFromMeta(
@@ -317,9 +324,9 @@ export function fieldArgumentDeprecationReasonRemovedFromMeta(
     criticality: {
       level: CriticalityLevel.NonBreaking,
     },
-    message: `Deprecation reason was removed from argument '${args.meta.argumentName}' on field '${args.meta.typeName}.${args.meta.fieldName}'`,
+    message: `Deprecation reason was removed from argument '${args.meta.typeName}.${args.meta.fieldName}(${args.meta.argumentName}:)'`,
     meta: args.meta,
-    path: [args.meta.typeName, args.meta.fieldName, args.meta.argumentName].join('.'),
+    path: fieldArgumentDeprecationPath(args.meta),
   } as const;
 }
 

@@ -572,8 +572,23 @@ export function directiveUsageArgumentAdded(
   const existing = findNamedNode(directiveNode.arguments, change.meta.addedArgumentName);
   // "ArgumentAdded" but argument already exists.
   if (existing) {
+    const addedValue = parseValue(change.meta.addedArgumentValue);
+    // The same value is already set, e.g. by the deprecation change that precedes the
+    // `@deprecated(reason:)` usage change for the same edit.
+    if (print(existing.value) === print(addedValue)) {
+      config.onError(
+        new AddedAttributeAlreadyExistsError(
+          parentPath(change.path),
+          change.type,
+          'arguments',
+          change.meta.addedArgumentName,
+        ),
+        change,
+      );
+      return;
+    }
     config.onError(new ValueMismatchError(directiveNode.kind, null, print(existing.value)), change);
-    (existing.value as ValueNode) = parseValue(change.meta.addedArgumentValue);
+    (existing.value as ValueNode) = addedValue;
     return;
   }
 

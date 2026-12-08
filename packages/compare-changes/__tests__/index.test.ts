@@ -836,6 +836,82 @@ describe('isChangeEqual', () => {
       expect(isChangeEqual(a, { ...a, meta: { ...a.meta, newArgumentType: 'x' } })).toBe(false);
     });
 
+    test('FIELD_ARGUMENT_DEPRECATION_ADDED', () => {
+      const a: Change<'FIELD_ARGUMENT_DEPRECATION_ADDED'> = {
+        type: 'FIELD_ARGUMENT_DEPRECATION_ADDED',
+        path: 'p',
+        meta: { argumentName: 'a', fieldName: 'f', typeName: 'T', deprecationReason: '' },
+        message: 'Example',
+        criticality: { level: CriticalityLevel.NonBreaking },
+      };
+      expect(isChangeEqual(a, { ...a, meta: { ...a.meta } })).toBe(true);
+      expect(isChangeEqual(a, { ...a, meta: { ...a.meta, argumentName: 'x' } })).toBe(false);
+    });
+
+    test('FIELD_ARGUMENT_DEPRECATION_REASON_ADDED', () => {
+      const meta = {
+        addedDeprecationReason: 'r',
+        argumentName: 'a',
+        fieldName: 'f',
+        typeName: 'T',
+      };
+      const a: Change<'FIELD_ARGUMENT_DEPRECATION_REASON_ADDED'> = {
+        type: 'FIELD_ARGUMENT_DEPRECATION_REASON_ADDED',
+        path: 'p',
+        meta,
+        message: 'Example',
+        criticality: { level: CriticalityLevel.NonBreaking },
+      };
+      expect(isChangeEqual(a, { ...a, meta: { ...meta } })).toBe(true);
+      expect(isChangeEqual(a, { ...a, meta: { ...meta, addedDeprecationReason: 'x' } })).toBe(
+        false,
+      );
+    });
+
+    test('FIELD_ARGUMENT_DEPRECATION_REASON_CHANGED', () => {
+      const a: Change<'FIELD_ARGUMENT_DEPRECATION_REASON_CHANGED'> = {
+        type: 'FIELD_ARGUMENT_DEPRECATION_REASON_CHANGED',
+        path: 'p',
+        meta: {
+          argumentName: 'a',
+          fieldName: 'f',
+          newDeprecationReason: 'r',
+          typeName: 'T',
+          oldDeprecationReason: '',
+        },
+        message: 'Example',
+        criticality: { level: CriticalityLevel.NonBreaking },
+      };
+      expect(isChangeEqual(a, { ...a, meta: { ...a.meta } })).toBe(true);
+      expect(isChangeEqual(a, { ...a, meta: { ...a.meta, newDeprecationReason: 'x' } })).toBe(
+        false,
+      );
+    });
+
+    test('FIELD_ARGUMENT_DEPRECATION_REASON_REMOVED', () => {
+      const a: Change<'FIELD_ARGUMENT_DEPRECATION_REASON_REMOVED'> = {
+        type: 'FIELD_ARGUMENT_DEPRECATION_REASON_REMOVED',
+        path: 'p',
+        meta: { argumentName: 'a', fieldName: 'f', typeName: 'T' },
+        message: 'Example',
+        criticality: { level: CriticalityLevel.NonBreaking },
+      };
+      expect(isChangeEqual(a, { ...a, meta: { ...a.meta } })).toBe(true);
+      expect(isChangeEqual(a, { ...a, meta: { ...a.meta, argumentName: 'x' } })).toBe(false);
+    });
+
+    test('FIELD_ARGUMENT_DEPRECATION_REMOVED', () => {
+      const a: Change<'FIELD_ARGUMENT_DEPRECATION_REMOVED'> = {
+        type: 'FIELD_ARGUMENT_DEPRECATION_REMOVED',
+        path: 'p',
+        meta: { argumentName: 'a', fieldName: 'f', typeName: 'T' },
+        message: 'Example',
+        criticality: { level: CriticalityLevel.NonBreaking },
+      };
+      expect(isChangeEqual(a, { ...a, meta: { ...a.meta } })).toBe(true);
+      expect(isChangeEqual(a, { ...a, meta: { ...a.meta, argumentName: 'x' } })).toBe(false);
+    });
+
     test('FIELD_DEPRECATION_ADDED', () => {
       const a: Change<'FIELD_DEPRECATION_ADDED'> = {
         type: 'FIELD_DEPRECATION_ADDED',
@@ -1074,6 +1150,76 @@ describe('isChangeEqual', () => {
         criticality: { level: CriticalityLevel.NonBreaking },
       };
       expect(isChangeEqual(a, { ...a, meta: { ...a.meta, newInputFieldType: 'x' } })).toBe(false);
+    });
+
+    test('INPUT_FIELD_DEPRECATION_ADDED', () => {
+      const a: Change<'INPUT_FIELD_DEPRECATION_ADDED'> = {
+        type: 'INPUT_FIELD_DEPRECATION_ADDED',
+        path: 'p',
+        meta: { inputFieldName: 'f', inputName: 'i', deprecationReason: '' },
+        message: 'Example',
+        criticality: { level: CriticalityLevel.NonBreaking },
+      };
+      expect(isChangeEqual(a, { ...a, meta: { ...a.meta } })).toBe(true);
+      expect(isChangeEqual(a, { ...a, meta: { ...a.meta, inputFieldName: 'x' } })).toBe(false);
+    });
+
+    test('INPUT_FIELD_DEPRECATION_REASON_ADDED', () => {
+      const meta = { addedDeprecationReason: 'r', inputFieldName: 'f', inputName: 'i' };
+      const a: Change<'INPUT_FIELD_DEPRECATION_REASON_ADDED'> = {
+        type: 'INPUT_FIELD_DEPRECATION_REASON_ADDED',
+        path: 'p',
+        meta,
+        message: 'Example',
+        criticality: { level: CriticalityLevel.NonBreaking },
+      };
+      expect(isChangeEqual(a, { ...a, meta: { ...meta } })).toBe(true);
+      expect(isChangeEqual(a, { ...a, meta: { ...meta, addedDeprecationReason: 'x' } })).toBe(
+        false,
+      );
+    });
+
+    test('INPUT_FIELD_DEPRECATION_REASON_CHANGED', () => {
+      const a: Change<'INPUT_FIELD_DEPRECATION_REASON_CHANGED'> = {
+        type: 'INPUT_FIELD_DEPRECATION_REASON_CHANGED',
+        path: 'p',
+        meta: {
+          inputFieldName: 'f',
+          inputName: 'i',
+          newDeprecationReason: 'r',
+          oldDeprecationReason: '',
+        },
+        message: 'Example',
+        criticality: { level: CriticalityLevel.NonBreaking },
+      };
+      expect(isChangeEqual(a, { ...a, meta: { ...a.meta } })).toBe(true);
+      expect(isChangeEqual(a, { ...a, meta: { ...a.meta, newDeprecationReason: 'x' } })).toBe(
+        false,
+      );
+    });
+
+    test('INPUT_FIELD_DEPRECATION_REASON_REMOVED', () => {
+      const a: Change<'INPUT_FIELD_DEPRECATION_REASON_REMOVED'> = {
+        type: 'INPUT_FIELD_DEPRECATION_REASON_REMOVED',
+        path: 'p',
+        meta: { inputFieldName: 'f', inputName: 'i' },
+        message: 'Example',
+        criticality: { level: CriticalityLevel.NonBreaking },
+      };
+      expect(isChangeEqual(a, { ...a, meta: { ...a.meta } })).toBe(true);
+      expect(isChangeEqual(a, { ...a, meta: { ...a.meta, inputFieldName: 'x' } })).toBe(false);
+    });
+
+    test('INPUT_FIELD_DEPRECATION_REMOVED', () => {
+      const a: Change<'INPUT_FIELD_DEPRECATION_REMOVED'> = {
+        type: 'INPUT_FIELD_DEPRECATION_REMOVED',
+        path: 'p',
+        meta: { inputFieldName: 'f', inputName: 'i' },
+        message: 'Example',
+        criticality: { level: CriticalityLevel.NonBreaking },
+      };
+      expect(isChangeEqual(a, { ...a, meta: { ...a.meta } })).toBe(true);
+      expect(isChangeEqual(a, { ...a, meta: { ...a.meta, inputFieldName: 'x' } })).toBe(false);
     });
   });
 

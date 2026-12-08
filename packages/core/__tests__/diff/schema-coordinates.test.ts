@@ -82,6 +82,22 @@ describe('schema coordinates in change messages', () => {
     );
   });
 
+  test('field argument deprecated', async () => {
+    const oldSchema = buildSchema(/* GraphQL */ `
+      type Query {
+        product(id: ID): String
+      }
+    `);
+    const newSchema = buildSchema(/* GraphQL */ `
+      type Query {
+        product(id: ID @deprecated(reason: "Use sku")): String
+      }
+    `);
+    const changes = await diff(oldSchema, newSchema);
+    const change = changes.find(change => change.type === 'FIELD_ARGUMENT_DEPRECATION_ADDED');
+    expect(change?.message).toEqual(`Argument 'Query.product(id:)' is deprecated`);
+  });
+
   test('input field removed', async () => {
     const oldSchema = buildSchema(/* GraphQL */ `
       input Filter {

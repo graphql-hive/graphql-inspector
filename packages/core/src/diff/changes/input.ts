@@ -323,9 +323,11 @@ export function inputFieldDeprecationAddedFromMeta(args: InputFieldDeprecationAd
     },
     message: buildInputFieldDeprecatedAddedMessage(args.meta),
     meta: args.meta,
-    path: [args.meta.inputName, args.meta.inputFieldName, `@${GraphQLDeprecatedDirective.name}`].join(
-      '.',
-    ),
+    path: [
+      args.meta.inputName,
+      args.meta.inputFieldName,
+      `@${GraphQLDeprecatedDirective.name}`,
+    ].join('.'),
   } as const;
 }
 
@@ -351,9 +353,11 @@ export function inputFieldDeprecationRemovedFromMeta(args: InputFieldDeprecation
     },
     message: `Input field '${args.meta.inputName}.${args.meta.inputFieldName}' is no longer deprecated`,
     meta: args.meta,
-    path: [args.meta.inputName, args.meta.inputFieldName, `@${GraphQLDeprecatedDirective.name}`].join(
-      '.',
-    ),
+    path: [
+      args.meta.inputName,
+      args.meta.inputFieldName,
+      `@${GraphQLDeprecatedDirective.name}`,
+    ].join('.'),
   } as const;
 }
 
@@ -388,9 +392,11 @@ export function inputFieldDeprecationReasonChangedFromMeta(
     },
     message: buildInputFieldDeprecationReasonChangedMessage(args.meta),
     meta: args.meta,
-    path: [args.meta.inputName, args.meta.inputFieldName, `@${GraphQLDeprecatedDirective.name}`].join(
-      '.',
-    ),
+    path: [
+      args.meta.inputName,
+      args.meta.inputFieldName,
+      `@${GraphQLDeprecatedDirective.name}`,
+    ].join('.'),
   } as const;
 }
 
@@ -417,7 +423,9 @@ function buildInputFieldDeprecationReasonAddedMessage(
   return `Input field '${args.inputName}.${args.inputFieldName}' has deprecation reason '${reason}'`;
 }
 
-export function inputFieldDeprecationReasonAddedFromMeta(args: InputFieldDeprecationReasonAddedChange) {
+export function inputFieldDeprecationReasonAddedFromMeta(
+  args: InputFieldDeprecationReasonAddedChange,
+) {
   return {
     type: ChangeType.InputFieldDeprecationReasonAdded,
     criticality: {
@@ -425,9 +433,11 @@ export function inputFieldDeprecationReasonAddedFromMeta(args: InputFieldDepreca
     },
     message: buildInputFieldDeprecationReasonAddedMessage(args.meta),
     meta: args.meta,
-    path: [args.meta.inputName, args.meta.inputFieldName, `@${GraphQLDeprecatedDirective.name}`].join(
-      '.',
-    ),
+    path: [
+      args.meta.inputName,
+      args.meta.inputFieldName,
+      `@${GraphQLDeprecatedDirective.name}`,
+    ].join('.'),
   } as const;
 }
 
@@ -455,7 +465,11 @@ export function inputFieldDeprecationReasonRemovedFromMeta(
     },
     message: `Deprecation reason was removed from input field '${args.meta.inputName}.${args.meta.inputFieldName}'`,
     meta: args.meta,
-    path: [args.meta.inputName, args.meta.inputFieldName].join('.'),
+    path: [
+      args.meta.inputName,
+      args.meta.inputFieldName,
+      `@${GraphQLDeprecatedDirective.name}`,
+    ].join('.'),
   } as const;
 }
 

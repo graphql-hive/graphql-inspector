@@ -271,6 +271,53 @@ describe('simplifyChanges rule', () => {
     expect(change.message).toEqual("Field 'Foo.bar' is no longer deprecated");
   });
 
+  describe('argument and input field deprecations replace their directive usage changes', () => {
+    const cases = [
+      ['added', 'String', 'String @deprecated(reason: "After")', 'DEPRECATION_ADDED'],
+      ['removed', 'String @deprecated(reason: "Before")', 'String', 'DEPRECATION_REMOVED'],
+      [
+        'reason added',
+        'String @deprecated',
+        'String @deprecated(reason: "After")',
+        'DEPRECATION_REASON_ADDED',
+      ],
+      [
+        'reason changed',
+        'String @deprecated(reason: "Before")',
+        'String @deprecated(reason: "After")',
+        'DEPRECATION_REASON_CHANGED',
+      ],
+      [
+        'reason removed',
+        'String @deprecated(reason: "Before")',
+        'String @deprecated',
+        'DEPRECATION_REASON_REMOVED',
+      ],
+    ] as const;
+
+    test.each(cases)('argument deprecation %s', async (_title, before, after, type) => {
+      const a = buildSchema(`type Query { f(a: ${before}): String }`);
+      const b = buildSchema(`type Query { f(a: ${after}): String }`);
+
+      const changes = await diff(a, b, [simplifyChanges]);
+
+      expect(changes.map(change => [change.type, change.path])).toEqual([
+        [`FIELD_ARGUMENT_${type}`, 'Query.f.a.@deprecated'],
+      ]);
+    });
+
+    test.each(cases)('input field deprecation %s', async (_title, before, after, type) => {
+      const a = buildSchema(`input Foo { a: ${before} }`);
+      const b = buildSchema(`input Foo { a: ${after} }`);
+
+      const changes = await diff(a, b, [simplifyChanges]);
+
+      expect(changes.map(change => [change.type, change.path])).toEqual([
+        [`INPUT_FIELD_${type}`, 'Foo.a.@deprecated'],
+      ]);
+    });
+  });
+
   test('same node contains multiple changes', async () => {
     const a = buildSchema(/* GraphQL */ `
       type Query {

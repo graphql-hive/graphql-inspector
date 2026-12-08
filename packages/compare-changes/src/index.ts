@@ -165,16 +165,8 @@ export const requiredMatchMetaMap: {
   INPUT_FIELD_TYPE_CHANGED: ['inputFieldName', 'inputName', 'newInputFieldType'],
   INPUT_FIELD_DEPRECATION_ADDED: ['inputFieldName', 'inputName'],
   INPUT_FIELD_DEPRECATION_REMOVED: ['inputFieldName', 'inputName'],
-  INPUT_FIELD_DEPRECATION_REASON_CHANGED: [
-    'inputFieldName',
-    'inputName',
-    'newDeprecationReason',
-  ],
-  INPUT_FIELD_DEPRECATION_REASON_ADDED: [
-    'addedDeprecationReason',
-    'inputFieldName',
-    'inputName',
-  ],
+  INPUT_FIELD_DEPRECATION_REASON_CHANGED: ['inputFieldName', 'inputName', 'newDeprecationReason'],
+  INPUT_FIELD_DEPRECATION_REASON_ADDED: ['addedDeprecationReason', 'inputFieldName', 'inputName'],
   INPUT_FIELD_DEPRECATION_REASON_REMOVED: ['inputFieldName', 'inputName'],
   OBJECT_TYPE_INTERFACE_ADDED: ['addedInterfaceName', 'objectTypeName'],
   OBJECT_TYPE_INTERFACE_REMOVED: ['objectTypeName', 'removedInterfaceName'],

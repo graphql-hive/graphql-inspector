@@ -95,6 +95,34 @@ describe('input', () => {
       });
     });
 
+    test('deprecation reason added to / removed from a deprecated field', async () => {
+      const a = buildSchema(/* GraphQL */ `
+        input Foo {
+          a: String @deprecated
+          b: String @deprecated(reason: "BBB")
+        }
+      `);
+      const b = buildSchema(/* GraphQL */ `
+        input Foo {
+          a: String @deprecated(reason: "AAA")
+          b: String @deprecated
+        }
+      `);
+
+      const changes = await diff(a, b);
+      const change = {
+        a: findFirstChangeByPath(changes, 'Foo.a.@deprecated'),
+        b: findFirstChangeByPath(changes, 'Foo.b.@deprecated'),
+      };
+
+      expect(change.a.type).toEqual('INPUT_FIELD_DEPRECATION_REASON_ADDED');
+      expect(change.a.criticality.level).toEqual(CriticalityLevel.NonBreaking);
+      expect(change.a.message).toEqual("Input field 'Foo.a' has deprecation reason 'AAA'");
+      expect(change.b.type).toEqual('INPUT_FIELD_DEPRECATION_REASON_REMOVED');
+      expect(change.b.criticality.level).toEqual(CriticalityLevel.NonBreaking);
+      expect(change.b.message).toEqual("Deprecation reason was removed from input field 'Foo.b'");
+    });
+
     test('added', async () => {
       const a = buildSchema(/* GraphQL */ `
         input Foo {
