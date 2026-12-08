@@ -1,5 +1,38 @@
 # @graphql-inspector/action
 
+## 7.0.0
+
+### Major Changes
+
+- [#3024](https://github.com/graphql-hive/graphql-inspector/pull/3024)
+  [`0df276c`](https://github.com/graphql-hive/graphql-inspector/commit/0df276ce544dc20a001aa80809d0735d9e91756a)
+  Thanks [@n1ru4l](https://github.com/n1ru4l)! - **BREAKING:** Update `@graphql-tools/*`
+  dependencies to their latest majors: `@graphql-tools/load@9`, `@graphql-tools/url-loader@10`,
+  `@graphql-tools/github-loader@10`, `@graphql-tools/{code,graphql,json}-file-loader@9`,
+  `@graphql-tools/git-loader@9` and `@graphql-tools/utils@13`. Update `graphql-yoga` (used by
+  `serve`) to v6.
+
+  **BREAKING:** These upstream releases require Node.js `>=22.18.0`, so `engines.node` is now
+  `>=22.18.0` for all packages (it previously still stated `>=18.0.0`, although Node.js 20 support
+  was already dropped).
+
+### Minor Changes
+
+- [#3019](https://github.com/graphql-hive/graphql-inspector/pull/3019)
+  [`bbc6c2e`](https://github.com/graphql-hive/graphql-inspector/commit/bbc6c2ef48c3445d68342b4d1cc40215abf37cf2)
+  Thanks [@jdolle](https://github.com/jdolle)! - A check that fails on breaking changes now names
+  the `approve-label` to add to the pull request in its summary, and a check that passed because of
+  that label says so. With `create-action-check: false`, the failure message changes from `failure`
+  to `Something is wrong with your schema.` followed by the same label suggestion.
+
+### Patch Changes
+
+- Updated dependencies
+  [[`0df276c`](https://github.com/graphql-hive/graphql-inspector/commit/0df276ce544dc20a001aa80809d0735d9e91756a),
+  [`b466a9a`](https://github.com/graphql-hive/graphql-inspector/commit/b466a9af5e621b5e2baf4b1bc7d548f035d73464)]:
+  - @graphql-inspector/commands@8.0.0
+  - @graphql-inspector/core@9.0.0
+
 ## 6.2.12
 
 ### Patch Changes
