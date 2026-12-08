@@ -15,7 +15,7 @@
   },
   "license": "MIT",
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=22.18.0"
   },
   "bin": {
     "graphql-inspector-github": "dist/cjs/index.js"
@@ -82,7 +82,7 @@
   },
   "devDependencies": {
     "@types/js-yaml": "4.0.9",
-    "graphql-yoga": "5.22.0"
+    "graphql-yoga": "6.1.1"
   },
   "publishConfig": {
     "directory": "dist",

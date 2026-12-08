@@ -14,7 +14,7 @@
   "private": true,
   "packageManager": "pnpm@11.27.1",
   "engines": {
-    "node": ">=18.0.0",
+    "node": ">=22.18.0",
     "pnpm": ">=11.27.1"
   },
   "keywords": [
@@ -44,7 +44,7 @@
   "dependencies": {
     "@sentry/node": "8.49.0",
     "@sentry/tracing": "7.114.0",
-    "@whatwg-node/fetch": "0.10.3",
+    "@whatwg-node/fetch": "0.12.1",
     "husky": "9.0.11",
     "immer": "10.1.1",
     "js-yaml": "4.1.1",
@@ -74,7 +74,7 @@
     "@graphql-inspector/url-loader": "workspace:*",
     "@graphql-inspector/validate-command": "workspace:*",
     "@theguild/eslint-config": "0.13.4",
-    "@theguild/prettier-config": "2.0.7",
+    "@theguild/prettier-config": "3.0.1",
     "@types/body-parser": "1.19.5",
     "@types/cors": "2.8.17",
     "@types/express": "5.0.1",
@@ -85,7 +85,7 @@
     "eslint": "8.57.1",
     "graphql": "17.0.2",
     "graphql-16": "npm:graphql@16.14.2",
-    "graphql-config": "5.1.0",
+    "graphql-config": "6.0.0",
     "jsesc": "3.0.2",
     "lint-staged": "15.2.8",
     "lodash": "4.17.23",
