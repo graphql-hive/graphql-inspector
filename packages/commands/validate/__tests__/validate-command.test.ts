@@ -136,4 +136,13 @@ describe('validate', () => {
       'The field Post.deprecatedTitle is deprecated. Will be deleted',
     );
   });
+
+  test('should not log deprecation header for file with only errors', async () => {
+    await mockCommand(validate, 'validate "*.graphql" schema.graphql');
+
+    const documentHeaders = spyReporter.mock.calls.filter(([message]) =>
+      String(message).includes('in document.graphql:'),
+    );
+    expect(documentHeaders).toHaveLength(1);
+  });
 });
