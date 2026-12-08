@@ -5,7 +5,7 @@ import {
   lexicographicSortSchema,
   parse,
 } from 'graphql';
-import { diff } from '@graphql-inspector/core';
+import { diff, type Rule } from '@graphql-inspector/core';
 import { printSchemaWithDirectives } from '@graphql-tools/utils';
 import { errors, patch } from '../src/index.js';
 
@@ -13,11 +13,16 @@ function printSortedSchema(schema: GraphQLSchema) {
   return printSchemaWithDirectives(lexicographicSortSchema(schema));
 }
 
-async function buildDiffPatch(before: string, after: string, patchTarget: string = before) {
+async function buildDiffPatch(
+  before: string,
+  after: string,
+  patchTarget: string = before,
+  rules: Rule[] = [],
+) {
   const schemaA = buildSchema(before, { assumeValid: true, assumeValidSDL: true });
   const schemaB = buildSchema(after, { assumeValid: true, assumeValidSDL: true });
 
-  const changes = await diff(schemaA, schemaB);
+  const changes = await diff(schemaA, schemaB, rules);
   const patched = patch(parse(patchTarget), changes, {
     debug: process.env.DEBUG === 'true',
     onError: errors.strictErrorHandler,
@@ -28,8 +33,10 @@ async function buildDiffPatch(before: string, after: string, patchTarget: string
 export async function expectDiffAndPatchToMatch(
   before: string,
   after: string,
+  /** The rules the diff is run with, e.g. `DiffRule.simplifyChanges` */
+  rules: Rule[] = [],
 ): Promise<GraphQLSchema> {
-  const patched = await buildDiffPatch(before, after);
+  const patched = await buildDiffPatch(before, after, before, rules);
   expect(printSortedSchema(patched)).toBe(
     printSortedSchema(buildSchema(after, { assumeValid: true, assumeValidSDL: true })),
   );

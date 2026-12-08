@@ -150,6 +150,7 @@ function isFieldUnchanged(
     if (
       oldArg.name !== newArg.name ||
       oldArg.description !== newArg.description ||
+      oldArg.deprecationReason !== newArg.deprecationReason ||
       !isTypeRefEqual(oldArg.type, newArg.type) ||
       !defaultValuesAreEqual(oldArg, newArg) ||
       !isDirectiveListEqual(oldArg.astNode?.directives, newArg.astNode?.directives)
