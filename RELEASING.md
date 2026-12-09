@@ -31,7 +31,8 @@ When merging the "Upcoming Release Changes" pull request publishes `@graphql-ins
 `release.yml` runs this workflow and publishes `v<cli version>` (read from
 `packages/cli/package.json`) and `latest`. The merge also pushes to `master`, so the `master` image
 is refreshed as well. A release that does not publish the CLI leaves the versioned image and
-`latest` unchanged.
+`latest` unchanged. If the `docker` job of a release run fails, re-run that failed job from the
+release run, so the image is built from the release commit.
 
 ### Manual builds
 
