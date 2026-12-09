@@ -75,13 +75,9 @@
     "@actions/github": "^6.0.1",
     "@graphql-inspector/commands": "workspace:^",
     "@graphql-inspector/core": "workspace:^",
-    "dataloader": "^2.2.2",
-    "js-yaml": "^4.3.2",
-    "probot": "^13.2.2",
     "tslib": "~2.6.2"
   },
   "devDependencies": {
-    "@types/js-yaml": "4.0.9",
     "graphql-yoga": "6.1.1"
   },
   "publishConfig": {
