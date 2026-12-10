@@ -23,9 +23,9 @@ overrides:
   '@babel/runtime': 7.26.10
 
 packageExtensions:
-  # oxlint loads eslint-plugin-sonarjs as a JS plugin. It declares eslint as a peer but never imports it,
-  # so don't auto-install an eslint that nothing runs.
-  eslint-plugin-sonarjs@1.0.4:
+  # oxlint loads eslint-plugin-sonarjs as a JS plugin. It declares eslint as a peer but never imports it
+  # (verified for 4.x; 3.x did import it), so don't auto-install an eslint that nothing runs.
+  eslint-plugin-sonarjs:
     peerDependenciesMeta:
       eslint:
         optional: true
