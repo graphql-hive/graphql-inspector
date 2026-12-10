@@ -13,7 +13,6 @@ allowBuilds:
   workerd: false
 
 overrides:
-  '@octokit/types': 13.10.0
   graphql: 17.0.2
   eslint-plugin-unicorn: 56.0.1
   cookie: 1.0.2

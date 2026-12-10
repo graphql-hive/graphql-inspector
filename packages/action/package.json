@@ -71,8 +71,8 @@
     "prepublishOnly": "pnpm build"
   },
   "dependencies": {
-    "@actions/core": "^1.11.1",
-    "@actions/github": "^6.0.1",
+    "@actions/core": "^2.0.3",
+    "@actions/github": "^8.0.1",
     "@graphql-inspector/commands": "workspace:^",
     "@graphql-inspector/core": "workspace:^",
     "tslib": "~2.6.2"
