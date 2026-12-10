@@ -485,6 +485,7 @@ describe('input', () => {
           a: String
           b: [String!]
           c: [String]!
+          d: String = "old"
         }
       `);
       const b = buildSchema(/* GraphQL */ `
@@ -492,6 +493,7 @@ describe('input', () => {
           a: String!
           b: [String!]!
           c: [String!]!
+          d: String! = "new"
         }
       `);
 
@@ -499,6 +501,9 @@ describe('input', () => {
         a: findFirstChangeByPath(await diff(a, b), 'Foo.a'),
         b: findFirstChangeByPath(await diff(a, b), 'Foo.b'),
         c: findFirstChangeByPath(await diff(a, b), 'Foo.c'),
+        d: findChangesByPath(await diff(a, b), 'Foo.d').find(
+          change => change.type === 'INPUT_FIELD_TYPE_CHANGED',
+        ),
       };
 
       // Scalar
@@ -507,6 +512,10 @@ describe('input', () => {
       expect(change.a.message).toEqual(
         "Input field 'Foo.a' changed type from 'String' to 'String!'",
       );
+      expect(change.a.meta).not.toHaveProperty('defaultValue');
+      // Scalar with default values
+      expect(change.d?.criticality.level).toEqual(CriticalityLevel.Breaking);
+      expect(change.d?.meta).toMatchObject({ defaultValue: '"new"' });
       // List
       expect(change.b.criticality.level).toEqual(CriticalityLevel.Breaking);
       expect(change.b.type).toEqual('INPUT_FIELD_TYPE_CHANGED');

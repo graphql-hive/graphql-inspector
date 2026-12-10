@@ -159,6 +159,7 @@ export type FieldArgumentTypeChangedChange = {
     oldArgumentType: string;
     newArgumentType: string;
     isSafeArgumentTypeChange: boolean;
+    defaultValue?: string;
   };
 };
 
@@ -596,6 +597,7 @@ export type InputFieldTypeChangedChange = {
     oldInputFieldType: string;
     newInputFieldType: string;
     isInputFieldTypeChangeSafe: boolean;
+    defaultValue?: string;
   };
 };
 

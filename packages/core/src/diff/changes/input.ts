@@ -299,15 +299,23 @@ export function inputFieldTypeChanged(
   oldField: GraphQLInputField,
   newField: GraphQLInputField,
 ): Change<typeof ChangeType.InputFieldTypeChanged> {
+  const meta: InputFieldTypeChangedChange['meta'] = {
+    inputName: input.name,
+    inputFieldName: newField.name,
+    oldInputFieldType: oldField.type.toString(),
+    newInputFieldType: newField.type.toString(),
+    isInputFieldTypeChangeSafe: safeChangeForInputValue(oldField.type, newField.type),
+  };
+
+  const defaultValue = getDefaultValue(newField);
+
+  if (defaultValue !== undefined) {
+    meta.defaultValue = safeString(defaultValue);
+  }
+
   return inputFieldTypeChangedFromMeta({
     type: ChangeType.InputFieldTypeChanged,
-    meta: {
-      inputName: input.name,
-      inputFieldName: newField.name,
-      oldInputFieldType: oldField.type.toString(),
-      newInputFieldType: newField.type.toString(),
-      isInputFieldTypeChangeSafe: safeChangeForInputValue(oldField.type, newField.type),
-    },
+    meta,
   });
 }
 
