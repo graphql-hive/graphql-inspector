@@ -64,12 +64,21 @@
     "for-direction": "error",
     "import/extensions": ["error", "ignorePackages"],
     "import/first": "error",
+    "import/no-default-export": "error",
     "import/no-duplicates": "error",
+    "logical-assignment-operators": [
+      "error",
+      "always",
+      {
+        "enforceForIfStatements": true
+      }
+    ],
     "no-array-constructor": "error",
     "no-async-promise-executor": "error",
     "no-case-declarations": "error",
     "no-compare-neg-zero": "error",
     "no-cond-assign": "error",
+    "no-console": "error",
     "no-constant-condition": "error",
     "no-control-regex": "error",
     "no-debugger": "error",
@@ -116,6 +125,45 @@
         "message": "Use Number.isNaN instead"
       }
     ],
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "axios",
+            "message": "Use `fetch/node-fetch` instead."
+          },
+          {
+            "name": "moment",
+            "message": "Use `dayjs/date-fns` instead."
+          },
+          {
+            "name": "classnames",
+            "message": "Use `clsx` instead because he is faster."
+          },
+          {
+            "name": "lodash/isString.js",
+            "message": "Use `typeof yourVar === 'string'` instead."
+          },
+          {
+            "name": "lodash/isArray.js",
+            "message": "Use `Array.isArray` instead."
+          },
+          {
+            "name": "lodash/flatten.js",
+            "message": "Use `Array#flat()` instead."
+          },
+          {
+            "name": "lodash/compact.js",
+            "message": "Use `Array#filter(Boolean)` instead."
+          },
+          {
+            "name": "lodash/identity.js",
+            "message": "Use `(value) => value` instead."
+          }
+        ]
+      }
+    ],
     "no-self-assign": "error",
     "no-self-compare": "error",
     "no-shadow-restricted-names": "error",
@@ -125,6 +173,13 @@
     "no-unsafe-optional-chaining": "error",
     "no-unused-expressions": "error",
     "no-unused-labels": "error",
+    "no-unused-vars": [
+      "error",
+      {
+        "argsIgnorePattern": "^_",
+        "varsIgnorePattern": "^_"
+      }
+    ],
     "no-useless-backreference": "error",
     "no-useless-catch": "error",
     "no-useless-escape": "error",
@@ -145,6 +200,7 @@
         "ignoreReadBeforeAssign": false
       }
     ],
+    "prefer-object-has-own": "error",
     "prefer-rest-params": "error",
     "prefer-spread": "error",
     "promise/no-multiple-resolved": "error",
@@ -159,10 +215,13 @@
     "typescript/ban-ts-comment": "error",
     "typescript/consistent-type-assertions": "error",
     "typescript/no-duplicate-enum-values": "error",
+    "typescript/no-empty-object-type": "error",
+    "typescript/no-explicit-any": "error",
     "typescript/no-extra-non-null-assertion": "error",
     "typescript/no-misused-new": "error",
     "typescript/no-namespace": "error",
     "typescript/no-non-null-asserted-optional-chain": "error",
+    "typescript/no-require-imports": "error",
     "typescript/no-this-alias": "error",
     "typescript/no-unnecessary-type-constraint": "error",
     "typescript/no-unsafe-declaration-merging": "error",
@@ -189,6 +248,7 @@
     ],
     "unicorn/prefer-includes": "error",
     "unicorn/prefer-logical-operator-over-ternary": "error",
+    "unicorn/prefer-node-protocol": "error",
     "unicorn/prefer-string-trim-start-end": "error",
     "use-isnan": "error",
     "valid-typeof": "error",
@@ -198,7 +258,8 @@
     {
       "files": ["**/*.d.ts"],
       "rules": {
-        "no-var": "off"
+        "no-var": "off",
+        "import/no-default-export": "off"
       }
     },
     {
@@ -208,66 +269,6 @@
         "no-var": "off",
         "prefer-rest-params": "off",
         "prefer-spread": "off",
-        "no-console": "error",
-        "import/no-default-export": "error",
-        "no-unused-vars": [
-          "error",
-          {
-            "argsIgnorePattern": "^_",
-            "varsIgnorePattern": "^_"
-          }
-        ],
-        "unicorn/prefer-node-protocol": "error",
-        "no-restricted-imports": [
-          "error",
-          {
-            "paths": [
-              {
-                "name": "axios",
-                "message": "Use `fetch/node-fetch` instead."
-              },
-              {
-                "name": "moment",
-                "message": "Use `dayjs/date-fns` instead."
-              },
-              {
-                "name": "classnames",
-                "message": "Use `clsx` instead because he is faster."
-              },
-              {
-                "name": "lodash/isString.js",
-                "message": "Use `typeof yourVar === 'string'` instead."
-              },
-              {
-                "name": "lodash/isArray.js",
-                "message": "Use `Array.isArray` instead."
-              },
-              {
-                "name": "lodash/flatten.js",
-                "message": "Use `Array#flat()` instead."
-              },
-              {
-                "name": "lodash/compact.js",
-                "message": "Use `Array#filter(Boolean)` instead."
-              },
-              {
-                "name": "lodash/identity.js",
-                "message": "Use `(value) => value` instead."
-              }
-            ]
-          }
-        ],
-        "typescript/no-explicit-any": "error",
-        "prefer-object-has-own": "error",
-        "logical-assignment-operators": [
-          "error",
-          "always",
-          {
-            "enforceForIfStatements": true
-          }
-        ],
-        "typescript/no-empty-object-type": "error",
-        "typescript/no-require-imports": "error",
         "constructor-super": "error",
         "getter-return": "error",
         "no-class-assign": "error",
@@ -284,6 +285,22 @@
         "no-undef": "error",
         "no-unreachable": "error",
         "no-unsafe-negation": "error"
+      }
+    },
+    {
+      "files": ["packages/**"],
+      "rules": {
+        "import/no-default-export": "off",
+        "logical-assignment-operators": "off",
+        "no-console": "off",
+        "no-restricted-imports": "off",
+        "no-undef": "off",
+        "no-unused-vars": "off",
+        "prefer-object-has-own": "off",
+        "typescript/no-empty-object-type": "off",
+        "typescript/no-explicit-any": "off",
+        "typescript/no-require-imports": "off",
+        "unicorn/prefer-node-protocol": "off"
       }
     }
   ]
