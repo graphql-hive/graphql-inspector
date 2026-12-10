@@ -4,8 +4,6 @@ on:
   push:
     branches:
       - master
-    tags:
-      - '*'
   workflow_dispatch:
     inputs:
       tag:
@@ -42,7 +40,6 @@ jobs:
             type=raw,value=v${{ steps.cli.outputs.version }},enable=${{ inputs.release == true }}
             type=raw,value=latest,enable=${{ inputs.release == true }}
             type=ref,event=branch,enable=${{ github.event_name == 'push' && !inputs.release }}
-            type=ref,event=tag
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
