@@ -162,7 +162,7 @@ export function fieldArgumentTypeChanged(
   const defaultValue = getDefaultValue(newArg);
 
   if (defaultValue !== undefined) {
-    meta.defaultValue = safeString(defaultValue);
+    meta.newDefaultValue = safeString(defaultValue);
   }
 
   return fieldArgumentTypeChangedFromMeta({

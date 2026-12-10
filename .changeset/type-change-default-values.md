@@ -3,7 +3,7 @@
 ---
 
 `FIELD_ARGUMENT_TYPE_CHANGED` and `INPUT_FIELD_TYPE_CHANGED` now include the new argument's or input
-field's default value in their `meta`, as `defaultValue`. This is a new optional key, so the
+field's default value in their `meta`, as `newDefaultValue`. This is a new optional key, so the
 structure of the `meta` payload changes. It is stringified the same way as the default values in
 `FIELD_ARGUMENT_DEFAULT_CHANGED` and `INPUT_FIELD_DEFAULT_VALUE_CHANGED`, and it is present only when
 the new argument or input field has a default value.

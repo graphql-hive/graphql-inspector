@@ -512,10 +512,10 @@ describe('input', () => {
       expect(change.a.message).toEqual(
         "Input field 'Foo.a' changed type from 'String' to 'String!'",
       );
-      expect(change.a.meta).not.toHaveProperty('defaultValue');
+      expect(change.a.meta).not.toHaveProperty('newDefaultValue');
       // Scalar with default values
       expect(change.d?.criticality.level).toEqual(CriticalityLevel.Breaking);
-      expect(change.d?.meta).toMatchObject({ defaultValue: '"new"' });
+      expect(change.d?.meta).toMatchObject({ newDefaultValue: '"new"' });
       // List
       expect(change.b.criticality.level).toEqual(CriticalityLevel.Breaking);
       expect(change.b.type).toEqual('INPUT_FIELD_TYPE_CHANGED');

@@ -447,10 +447,10 @@ describe('object', () => {
       expect(change.b.message).toEqual(
         "Argument 'Foo.foo(b:)' changed type from 'String' to 'String!'",
       );
-      expect(change.b.meta).not.toHaveProperty('defaultValue');
+      expect(change.b.meta).not.toHaveProperty('newDefaultValue');
       // Nullable to non-nullable, with default values
       expect(change.d?.criticality.level).toEqual(CriticalityLevel.Breaking);
-      expect(change.d?.meta).toMatchObject({ defaultValue: '"new"' });
+      expect(change.d?.meta).toMatchObject({ newDefaultValue: '"new"' });
       // Non-nullable to nullable
       expect(change.c.criticality.level).toEqual(CriticalityLevel.NonBreaking);
       expect(change.c.type).toEqual('FIELD_ARGUMENT_TYPE_CHANGED');

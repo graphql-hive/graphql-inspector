@@ -310,7 +310,7 @@ export function inputFieldTypeChanged(
   const defaultValue = getDefaultValue(newField);
 
   if (defaultValue !== undefined) {
-    meta.defaultValue = safeString(defaultValue);
+    meta.newDefaultValue = safeString(defaultValue);
   }
 
   return inputFieldTypeChangedFromMeta({
