@@ -68,7 +68,7 @@
     "@graphql-inspector/url-loader": "workspace:*",
     "@graphql-inspector/validate-command": "workspace:*",
     "@theguild/prettier-config": "3.0.1",
-    "@types/node": "20.14.15",
+    "@types/node": "22.20.7",
     "@types/yargs": "17.0.33",
     "@vercel/ncc": "0.38.3",
     "bob-the-bundler": "7.0.1",
@@ -84,7 +84,7 @@
     "rimraf": "6.1.4",
     "strip-ansi": "7.1.0",
     "typescript": "5.9.3",
-    "vitest": "3.2.7"
+    "vitest": "5.1.2"
   },
   "sideEffects": false,
   "lint-staged": {

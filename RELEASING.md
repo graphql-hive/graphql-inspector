@@ -25,20 +25,19 @@ The image is published to
 | Trigger                                         | Docker tags published         |
 | ----------------------------------------------- | ----------------------------- |
 | Push to `master`                                | `master`                      |
-| Push a git tag, e.g. `v7.1.0`                   | `v7.1.0` and `latest`         |
 | Release that publishes `@graphql-inspector/cli` | `v<cli version>` and `latest` |
 
-> [!WARNING]
->
-> Pushing **any** git tag also moves `latest`, including prerelease tags such as `v8.0.0-alpha.0`.
-> Use a manual build for prereleases instead.
+When merging the "Upcoming Release Changes" pull request publishes `@graphql-inspector/cli`:
 
-Merging the "Upcoming Release Changes" pull request does not create a git tag that triggers this
-workflow. Instead, when the release publishes `@graphql-inspector/cli`, `release.yml` runs this
-workflow and publishes `v<cli version>` (read from `packages/cli/package.json`) and `latest`. The
-merge also pushes to `master`, so the `master` image is refreshed as well. A release that does not
-publish the CLI leaves the versioned image and `latest` unchanged. The git-tag warning above still
-applies to any git tag you push yourself.
+- `release.yml` runs this workflow and publishes `v<cli version>` and `latest`. The version is read
+  from `packages/cli/package.json`.
+- The merge also pushes to `master`, so the `master` image is refreshed as well.
+
+A release that does not publish the CLI leaves the versioned image and `latest` unchanged.
+
+If the release run's `docker` job fails, re-run that failed job from the release run. This builds
+the image from the release commit. A manual build would use the branch head, which may include
+unreleased commits.
 
 ### Manual builds
 
