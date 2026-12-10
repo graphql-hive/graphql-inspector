@@ -50,7 +50,7 @@ jobs:
       - name: Test
         run: pnpm test
 
-      - name: Lint ESLint
+      - name: Lint oxlint
         run: pnpm lint
 
       - name: Lint Prettier

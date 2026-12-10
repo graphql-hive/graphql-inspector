@@ -14,13 +14,18 @@ allowBuilds:
 
 overrides:
   graphql: 17.0.2
-  eslint-plugin-unicorn: 56.0.1
   cookie: 1.0.2
   dompurify: 3.3.2
   esbuild: 0.25.1
   cross-spawn: 6.0.10
-  # eslint-plugin-sonarjs pins minimatch to exactly 9.0.5, which is vulnerable.
-  eslint-plugin-sonarjs>minimatch: 9.0.9
   micromatch: 4.0.8
   braces: 3.0.3
   '@babel/runtime': 7.26.10
+
+packageExtensions:
+  # oxlint loads eslint-plugin-sonarjs as a JS plugin. It declares eslint as a peer but never imports it
+  # (verified for 4.x; 3.x did import it), so don't auto-install an eslint that nothing runs.
+  eslint-plugin-sonarjs:
+    peerDependenciesMeta:
+      eslint:
+        optional: true
