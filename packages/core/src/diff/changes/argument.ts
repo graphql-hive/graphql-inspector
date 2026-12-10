@@ -150,16 +150,24 @@ export function fieldArgumentTypeChanged(
   oldArg: GraphQLArgument | null,
   newArg: GraphQLArgument,
 ): Change<typeof ChangeType.FieldArgumentTypeChanged> {
+  const meta: FieldArgumentTypeChangedChange['meta'] = {
+    typeName: type.name,
+    fieldName: field.name,
+    argumentName: newArg.name,
+    oldArgumentType: oldArg?.type.toString() ?? '',
+    newArgumentType: newArg.type.toString(),
+    isSafeArgumentTypeChange: !oldArg || safeChangeForInputValue(oldArg.type, newArg.type),
+  };
+
+  const defaultValue = getDefaultValue(newArg);
+
+  if (defaultValue !== undefined) {
+    meta.newDefaultValue = safeString(defaultValue);
+  }
+
   return fieldArgumentTypeChangedFromMeta({
     type: ChangeType.FieldArgumentTypeChanged,
-    meta: {
-      typeName: type.name,
-      fieldName: field.name,
-      argumentName: newArg.name,
-      oldArgumentType: oldArg?.type.toString() ?? '',
-      newArgumentType: newArg.type.toString(),
-      isSafeArgumentTypeChange: !oldArg || safeChangeForInputValue(oldArg.type, newArg.type),
-    },
+    meta,
   });
 }
 

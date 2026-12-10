@@ -416,12 +416,12 @@ describe('object', () => {
     test('type changed', async () => {
       const a = buildSchema(/* GraphQL */ `
         type Foo {
-          foo(a: String, b: String, c: String!): String
+          foo(a: String, b: String, c: String!, d: String = "old", e: String = "same"): String
         }
       `);
       const b = buildSchema(/* GraphQL */ `
         type Foo {
-          foo(a: Int, b: String!, c: String): String
+          foo(a: Int, b: String!, c: String, d: String! = "new", e: String! = "same"): String
         }
       `);
 
@@ -430,6 +430,10 @@ describe('object', () => {
         a: findFirstChangeByPath(changes, 'Foo.foo.a'),
         b: findFirstChangeByPath(changes, 'Foo.foo.b'),
         c: findFirstChangeByPath(changes, 'Foo.foo.c'),
+        d: findChangesByPath(changes, 'Foo.foo.d').find(
+          change => change.type === 'FIELD_ARGUMENT_TYPE_CHANGED',
+        ),
+        e: findChangesByPath(changes, 'Foo.foo.e'),
       };
 
       // Whole new type
@@ -444,6 +448,14 @@ describe('object', () => {
       expect(change.b.message).toEqual(
         "Argument 'Foo.foo(b:)' changed type from 'String' to 'String!'",
       );
+      expect(change.b.meta).not.toHaveProperty('newDefaultValue');
+      // Nullable to non-nullable, with default values
+      expect(change.d?.criticality.level).toEqual(CriticalityLevel.Breaking);
+      expect(change.d?.meta).toMatchObject({ newDefaultValue: '"new"' });
+      // Nullable to non-nullable, default value unchanged: the type change is the only change
+      expect(change.e.map(c => c.type)).toEqual(['FIELD_ARGUMENT_TYPE_CHANGED']);
+      expect(change.e[0].criticality.level).toEqual(CriticalityLevel.Breaking);
+      expect(change.e[0].meta).toMatchObject({ newDefaultValue: '"same"' });
       // Non-nullable to nullable
       expect(change.c.criticality.level).toEqual(CriticalityLevel.NonBreaking);
       expect(change.c.type).toEqual('FIELD_ARGUMENT_TYPE_CHANGED');
