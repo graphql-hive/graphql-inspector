@@ -1,5 +1,57 @@
 # @graphql-inspector/core
 
+## 9.1.0
+
+### Minor Changes
+
+- [#2951](https://github.com/graphql-hive/graphql-inspector/pull/2951)
+  [`bba1962`](https://github.com/graphql-hive/graphql-inspector/commit/bba196234306c3cebc0c1094b5cd1f80d4526e6c)
+  Thanks [@amritatwal](https://github.com/amritatwal)! - `diff` now reports deprecation changes on
+  field arguments and input fields, the same way it already does for object and interface fields.
+  There are ten new change types, all `NON_BREAKING`:
+
+  - `FIELD_ARGUMENT_DEPRECATION_ADDED` and `INPUT_FIELD_DEPRECATION_ADDED`
+  - `FIELD_ARGUMENT_DEPRECATION_REMOVED` and `INPUT_FIELD_DEPRECATION_REMOVED`
+  - `FIELD_ARGUMENT_DEPRECATION_REASON_ADDED` and `INPUT_FIELD_DEPRECATION_REASON_ADDED`
+  - `FIELD_ARGUMENT_DEPRECATION_REASON_CHANGED` and `INPUT_FIELD_DEPRECATION_REASON_CHANGED`
+  - `FIELD_ARGUMENT_DEPRECATION_REASON_REMOVED` and `INPUT_FIELD_DEPRECATION_REASON_REMOVED`
+
+  Each one has a matching `*FromMeta` builder and `*Change` type exported from
+  `@graphql-inspector/core`. Because they are read from `deprecationReason`, they are also reported
+  when a schema has no AST, for example one built from an introspection result that includes
+  deprecated input values.
+
+  With the `simplifyChanges` rule, each of these edits is now reported only as one of the new
+  changes. The `DIRECTIVE_USAGE_*` changes for that `@deprecated` usage, which is how these edits
+  were reported before, are dropped. Anyone matching on those change types to find argument or input
+  field deprecations should match the new ones instead. Without the rule, both are reported.
+
+  `@graphql-inspector/compare-changes` can compare the new change types.
+
+  `@graphql-inspector/patch` applies the new change types, so a diff that went through
+  `simplifyChanges` or that compared schemas without an AST can be patched. When a diff carries both
+  the deprecation change and the `DIRECTIVE_USAGE_*` changes for the same edit, the second one finds
+  the schema already patched and is reported to `onError` as a no-op, which the built-in error
+  handlers ignore. For the same reason, `DIRECTIVE_USAGE_ARGUMENT_ADDED` for an argument that
+  already has that exact value is now a no-op instead of a value mismatch.
+
+- [#3036](https://github.com/graphql-hive/graphql-inspector/pull/3036)
+  [`bf894a1`](https://github.com/graphql-hive/graphql-inspector/commit/bf894a176ba67556d2d7dc8a36a3e4c4aa726ae2)
+  Thanks [@jdolle](https://github.com/jdolle)! - `FIELD_ARGUMENT_TYPE_CHANGED` and
+  `INPUT_FIELD_TYPE_CHANGED` now include the new argument's or input field's default value in their
+  `meta`, as `newDefaultValue`. This is a new optional key, so the structure of the `meta` payload
+  changes. It is stringified the same way as the default values in `FIELD_ARGUMENT_DEFAULT_CHANGED`
+  and `INPUT_FIELD_DEFAULT_VALUE_CHANGED`, and it is present only when the new argument or input
+  field has a default value.
+
+  This tells you whether a change from `String` to `String!` breaks operations that leave the value
+  out. With a default value, those operations keep working and only operations that pass `null`
+  fail. The criticality is unchanged: both changes are still `BREAKING`.
+
+  The `meta` of type changes without a default value is unchanged. If you hash, store or compare
+  `meta`, type changes on an argument or input field that has a default value now produce a
+  different `meta` than before.
+
 ## 9.0.0
 
 ### Major Changes
