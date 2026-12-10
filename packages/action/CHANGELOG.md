@@ -1,5 +1,36 @@
 # @graphql-inspector/action
 
+## 7.0.1
+
+### Patch Changes
+
+- [#3030](https://github.com/graphql-hive/graphql-inspector/pull/3030)
+  [`99ba7cf`](https://github.com/graphql-hive/graphql-inspector/commit/99ba7cfc1c23614211d800cb70a516db2dbc39b2)
+  Thanks [@jdolle](https://github.com/jdolle)! - Remove the unused `probot`, `js-yaml` and
+  `dataloader` dependencies. They were only used by GitHub App helpers that nothing has called since
+  the GitHub App was removed, and those helpers are deleted too.
+
+- [#3027](https://github.com/graphql-hive/graphql-inspector/pull/3027)
+  [`d1ced43`](https://github.com/graphql-hive/graphql-inspector/commit/d1ced434333774d052a4ebe270fc427259aa8e6e)
+  Thanks [@jdolle](https://github.com/jdolle)! - Update dependencies to patched versions to resolve
+  security advisories. No major versions changed.
+
+  - `@graphql-inspector/action`: `js-yaml` `^4.3.2` (from `^4.1.1`), `@actions/core` `^1.11.1` (from
+    `^1.10.1`) and `@actions/github` `^6.0.1` (from `^6.0.0`). `@actions/github@6.0.0` used `undici`
+    without declaring it as a dependency, so the version it loaded depended on how the package
+    manager hoisted it; `6.0.1` declares it.
+  - `@graphql-inspector/cli`: `@babel/core` `^7.29.6` (from `^7.26.10`).
+
+- [#3033](https://github.com/graphql-hive/graphql-inspector/pull/3033)
+  [`eee1220`](https://github.com/graphql-hive/graphql-inspector/commit/eee1220882dfb3a100835a219394a35a6a0169d8)
+  Thanks [@jdolle](https://github.com/jdolle)! - Update `@actions/core` to `^2.0.3` and
+  `@actions/github` to `^8.0.1`. They use `undici` 6 instead of `undici` 5, which resolves its
+  security advisories in the bundled action.
+- Updated dependencies
+  [[`bba1962`](https://github.com/graphql-hive/graphql-inspector/commit/bba196234306c3cebc0c1094b5cd1f80d4526e6c),
+  [`bf894a1`](https://github.com/graphql-hive/graphql-inspector/commit/bf894a176ba67556d2d7dc8a36a3e4c4aa726ae2)]:
+  - @graphql-inspector/core@9.1.0
+
 ## 7.0.0
 
 ### Major Changes
