@@ -7,6 +7,7 @@ export interface InspectorConfig {
 }
 
 export const availableCommands = [
+  'audit',
   'coverage',
   'diff',
   'docs',
