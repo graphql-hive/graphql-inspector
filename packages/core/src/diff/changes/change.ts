@@ -1,3 +1,5 @@
+import { Kind } from 'graphql';
+
 export enum CriticalityLevel {
   Breaking = 'BREAKING',
   NonBreaking = 'NON_BREAKING',
@@ -24,6 +26,11 @@ export const ChangeType = {
   FieldArgumentDescriptionChanged: 'FIELD_ARGUMENT_DESCRIPTION_CHANGED',
   FieldArgumentDefaultChanged: 'FIELD_ARGUMENT_DEFAULT_CHANGED',
   FieldArgumentTypeChanged: 'FIELD_ARGUMENT_TYPE_CHANGED',
+  FieldArgumentDeprecationAdded: 'FIELD_ARGUMENT_DEPRECATION_ADDED',
+  FieldArgumentDeprecationRemoved: 'FIELD_ARGUMENT_DEPRECATION_REMOVED',
+  FieldArgumentDeprecationReasonChanged: 'FIELD_ARGUMENT_DEPRECATION_REASON_CHANGED',
+  FieldArgumentDeprecationReasonAdded: 'FIELD_ARGUMENT_DEPRECATION_REASON_ADDED',
+  FieldArgumentDeprecationReasonRemoved: 'FIELD_ARGUMENT_DEPRECATION_REASON_REMOVED',
   // Directive
   DirectiveRemoved: 'DIRECTIVE_REMOVED',
   DirectiveAdded: 'DIRECTIVE_ADDED',
@@ -35,6 +42,8 @@ export const ChangeType = {
   DirectiveArgumentDescriptionChanged: 'DIRECTIVE_ARGUMENT_DESCRIPTION_CHANGED',
   DirectiveArgumentDefaultValueChanged: 'DIRECTIVE_ARGUMENT_DEFAULT_VALUE_CHANGED',
   DirectiveArgumentTypeChanged: 'DIRECTIVE_ARGUMENT_TYPE_CHANGED',
+  DirectiveRepeatableAdded: 'DIRECTIVE_REPEATABLE_ADDED',
+  DirectiveRepeatableRemoved: 'DIRECTIVE_REPEATABLE_REMOVED',
   // Enum
   EnumValueRemoved: 'ENUM_VALUE_REMOVED',
   EnumValueAdded: 'ENUM_VALUE_ADDED',
@@ -64,6 +73,11 @@ export const ChangeType = {
   InputFieldDescriptionChanged: 'INPUT_FIELD_DESCRIPTION_CHANGED',
   InputFieldDefaultValueChanged: 'INPUT_FIELD_DEFAULT_VALUE_CHANGED',
   InputFieldTypeChanged: 'INPUT_FIELD_TYPE_CHANGED',
+  InputFieldDeprecationAdded: 'INPUT_FIELD_DEPRECATION_ADDED',
+  InputFieldDeprecationRemoved: 'INPUT_FIELD_DEPRECATION_REMOVED',
+  InputFieldDeprecationReasonChanged: 'INPUT_FIELD_DEPRECATION_REASON_CHANGED',
+  InputFieldDeprecationReasonAdded: 'INPUT_FIELD_DEPRECATION_REASON_ADDED',
+  InputFieldDeprecationReasonRemoved: 'INPUT_FIELD_DEPRECATION_REASON_REMOVED',
   // Type
   ObjectTypeInterfaceAdded: 'OBJECT_TYPE_INTERFACE_ADDED',
   ObjectTypeInterfaceRemoved: 'OBJECT_TYPE_INTERFACE_REMOVED',
@@ -76,9 +90,7 @@ export const ChangeType = {
   TypeAdded: 'TYPE_ADDED',
   TypeKindChanged: 'TYPE_KIND_CHANGED',
   TypeDescriptionChanged: 'TYPE_DESCRIPTION_CHANGED',
-  // TODO
   TypeDescriptionRemoved: 'TYPE_DESCRIPTION_REMOVED',
-  // TODO
   TypeDescriptionAdded: 'TYPE_DESCRIPTION_ADDED',
   // Union
   UnionMemberRemoved: 'UNION_MEMBER_REMOVED',
@@ -108,6 +120,8 @@ export const ChangeType = {
   DirectiveUsageFieldDefinitionRemoved: 'DIRECTIVE_USAGE_FIELD_DEFINITION_REMOVED',
   DirectiveUsageInputFieldDefinitionAdded: 'DIRECTIVE_USAGE_INPUT_FIELD_DEFINITION_ADDED',
   DirectiveUsageInputFieldDefinitionRemoved: 'DIRECTIVE_USAGE_INPUT_FIELD_DEFINITION_REMOVED',
+  DirectiveUsageArgumentAdded: 'DIRECTIVE_USAGE_ARGUMENT_ADDED',
+  DirectiveUsageArgumentRemoved: 'DIRECTIVE_USAGE_ARGUMENT_REMOVED',
 } as const;
 
 export type TypeOfChangeType = (typeof ChangeType)[keyof typeof ChangeType];
@@ -145,6 +159,56 @@ export type FieldArgumentTypeChangedChange = {
     oldArgumentType: string;
     newArgumentType: string;
     isSafeArgumentTypeChange: boolean;
+    newDefaultValue?: string;
+  };
+};
+
+export type FieldArgumentDeprecationAddedChange = {
+  type: typeof ChangeType.FieldArgumentDeprecationAdded;
+  meta: {
+    typeName: string;
+    fieldName: string;
+    argumentName: string;
+    deprecationReason: string;
+  };
+};
+
+export type FieldArgumentDeprecationRemovedChange = {
+  type: typeof ChangeType.FieldArgumentDeprecationRemoved;
+  meta: {
+    typeName: string;
+    fieldName: string;
+    argumentName: string;
+  };
+};
+
+export type FieldArgumentDeprecationReasonChangedChange = {
+  type: typeof ChangeType.FieldArgumentDeprecationReasonChanged;
+  meta: {
+    typeName: string;
+    fieldName: string;
+    argumentName: string;
+    oldDeprecationReason: string;
+    newDeprecationReason: string;
+  };
+};
+
+export type FieldArgumentDeprecationReasonAddedChange = {
+  type: typeof ChangeType.FieldArgumentDeprecationReasonAdded;
+  meta: {
+    typeName: string;
+    fieldName: string;
+    argumentName: string;
+    addedDeprecationReason: string;
+  };
+};
+
+export type FieldArgumentDeprecationReasonRemovedChange = {
+  type: typeof ChangeType.FieldArgumentDeprecationReasonRemoved;
+  meta: {
+    typeName: string;
+    fieldName: string;
+    argumentName: string;
   };
 };
 
@@ -159,6 +223,9 @@ export type DirectiveAddedChange = {
   type: typeof ChangeType.DirectiveAdded;
   meta: {
     addedDirectiveName: string;
+    addedDirectiveRepeatable: boolean;
+    addedDirectiveLocations: string[];
+    addedDirectiveDescription: string | null;
   };
 };
 
@@ -168,6 +235,20 @@ export type DirectiveDescriptionChangedChange = {
     directiveName: string;
     oldDirectiveDescription: string | null;
     newDirectiveDescription: string | null;
+  };
+};
+
+export type DirectiveRepeatableAddedChange = {
+  type: typeof ChangeType.DirectiveRepeatableAdded;
+  meta: {
+    directiveName: string;
+  };
+};
+
+export type DirectiveRepeatableRemovedChange = {
+  type: typeof ChangeType.DirectiveRepeatableRemoved;
+  meta: {
+    directiveName: string;
   };
 };
 
@@ -193,6 +274,10 @@ export type DirectiveArgumentAddedChange = {
     directiveName: string;
     addedDirectiveArgumentName: string;
     addedDirectiveArgumentTypeIsNonNull: boolean;
+    addedToNewDirective: boolean;
+    addedDirectiveArgumentDescription?: string /* | null */;
+    addedDirectiveArgumentType: string;
+    addedDirectiveDefaultValue?: string /* | null */;
   };
 };
 
@@ -252,6 +337,8 @@ export type EnumValueAddedChange = {
   meta: {
     enumName: string;
     addedEnumValueName: string;
+    addedToNewType: boolean;
+    addedDirectiveDescription: string | null;
   };
 };
 
@@ -311,6 +398,7 @@ export type FieldAddedChange = {
     typeName: string;
     addedFieldName: string;
     typeType: string;
+    addedFieldReturnType: string;
   };
 };
 
@@ -346,6 +434,7 @@ export type FieldDeprecationAddedChange = {
   meta: {
     typeName: string;
     fieldName: string;
+    deprecationReason: string;
   };
 };
 
@@ -401,6 +490,8 @@ export type DirectiveUsageUnionMemberAddedChange = {
     unionName: string;
     addedUnionMemberTypeName: string;
     addedDirectiveName: string;
+    addedToNewType: boolean;
+    directiveRepeatedTimes: number;
   };
 };
 
@@ -410,6 +501,7 @@ export type DirectiveUsageUnionMemberRemovedChange = {
     unionName: string;
     removedUnionMemberTypeName: string;
     removedDirectiveName: string;
+    directiveRepeatedTimes: number;
   };
 };
 
@@ -422,6 +514,7 @@ export type FieldArgumentAddedChange = {
     addedArgumentType: string;
     hasDefaultValue: boolean;
     isAddedFieldArgumentBreaking: boolean;
+    addedToNewField: boolean;
   };
 };
 
@@ -453,6 +546,8 @@ export type InputFieldAddedChange = {
     addedInputFieldName: string;
     isAddedInputFieldTypeNullable: boolean;
     addedInputFieldType: string;
+    addedFieldDefault?: string;
+    addedToNewType: boolean;
   };
 };
 
@@ -502,6 +597,51 @@ export type InputFieldTypeChangedChange = {
     oldInputFieldType: string;
     newInputFieldType: string;
     isInputFieldTypeChangeSafe: boolean;
+    newDefaultValue?: string;
+  };
+};
+
+export type InputFieldDeprecationAddedChange = {
+  type: typeof ChangeType.InputFieldDeprecationAdded;
+  meta: {
+    inputName: string;
+    inputFieldName: string;
+    deprecationReason: string;
+  };
+};
+
+export type InputFieldDeprecationRemovedChange = {
+  type: typeof ChangeType.InputFieldDeprecationRemoved;
+  meta: {
+    inputName: string;
+    inputFieldName: string;
+  };
+};
+
+export type InputFieldDeprecationReasonChangedChange = {
+  type: typeof ChangeType.InputFieldDeprecationReasonChanged;
+  meta: {
+    inputName: string;
+    inputFieldName: string;
+    oldDeprecationReason: string;
+    newDeprecationReason: string;
+  };
+};
+
+export type InputFieldDeprecationReasonAddedChange = {
+  type: typeof ChangeType.InputFieldDeprecationReasonAdded;
+  meta: {
+    inputName: string;
+    inputFieldName: string;
+    addedDeprecationReason: string;
+  };
+};
+
+export type InputFieldDeprecationReasonRemovedChange = {
+  type: typeof ChangeType.InputFieldDeprecationReasonRemoved;
+  meta: {
+    inputName: string;
+    inputFieldName: string;
   };
 };
 
@@ -512,6 +652,7 @@ export type ObjectTypeInterfaceAddedChange = {
   meta: {
     objectTypeName: string;
     addedInterfaceName: string;
+    addedToNewType: boolean;
   };
 };
 
@@ -528,24 +669,24 @@ export type ObjectTypeInterfaceRemovedChange = {
 export type SchemaQueryTypeChangedChange = {
   type: typeof ChangeType.SchemaQueryTypeChanged;
   meta: {
-    oldQueryTypeName: string;
-    newQueryTypeName: string;
+    oldQueryTypeName: string | null;
+    newQueryTypeName: string | null;
   };
 };
 
 export type SchemaMutationTypeChangedChange = {
   type: typeof ChangeType.SchemaMutationTypeChanged;
   meta: {
-    oldMutationTypeName: string;
-    newMutationTypeName: string;
+    oldMutationTypeName: string | null;
+    newMutationTypeName: string | null;
   };
 };
 
 export type SchemaSubscriptionTypeChangedChange = {
   type: typeof ChangeType.SchemaSubscriptionTypeChanged;
   meta: {
-    oldSubscriptionTypeName: string;
-    newSubscriptionTypeName: string;
+    oldSubscriptionTypeName: string | null;
+    newSubscriptionTypeName: string | null;
   };
 };
 
@@ -558,11 +699,26 @@ export type TypeRemovedChange = {
   };
 };
 
+type TypeAddedMeta<K extends Kind> = {
+  addedTypeName: string;
+  addedTypeKind: K;
+};
+
+type InputAddedMeta = TypeAddedMeta<Kind.INPUT_OBJECT_TYPE_DEFINITION> & {
+  addedTypeIsOneOf: boolean;
+};
+
 export type TypeAddedChange = {
   type: typeof ChangeType.TypeAdded;
-  meta: {
-    addedTypeName: string;
-  };
+  meta:
+    | InputAddedMeta
+    | TypeAddedMeta<
+        | typeof Kind.ENUM_TYPE_DEFINITION
+        | typeof Kind.OBJECT_TYPE_DEFINITION
+        | typeof Kind.INTERFACE_TYPE_DEFINITION
+        | typeof Kind.UNION_TYPE_DEFINITION
+        | typeof Kind.SCALAR_TYPE_DEFINITION
+      >;
 };
 
 export type TypeKindChangedChange = {
@@ -614,6 +770,7 @@ export type UnionMemberAddedChange = {
   meta: {
     unionName: string;
     addedUnionMemberTypeName: string;
+    addedToNewType: boolean;
   };
 };
 
@@ -624,6 +781,8 @@ export type DirectiveUsageEnumAddedChange = {
   meta: {
     enumName: string;
     addedDirectiveName: string;
+    addedToNewType: boolean;
+    directiveRepeatedTimes: number;
   };
 };
 
@@ -632,6 +791,7 @@ export type DirectiveUsageEnumRemovedChange = {
   meta: {
     enumName: string;
     removedDirectiveName: string;
+    directiveRepeatedTimes: number;
   };
 };
 
@@ -641,6 +801,8 @@ export type DirectiveUsageEnumValueAddedChange = {
     enumName: string;
     enumValueName: string;
     addedDirectiveName: string;
+    addedToNewType: boolean;
+    directiveRepeatedTimes: number;
   };
 };
 
@@ -650,6 +812,7 @@ export type DirectiveUsageEnumValueRemovedChange = {
     enumName: string;
     enumValueName: string;
     removedDirectiveName: string;
+    directiveRepeatedTimes: number;
   };
 };
 
@@ -661,6 +824,7 @@ export type DirectiveUsageInputObjectRemovedChange = {
     isRemovedInputFieldTypeNullable: boolean;
     removedInputFieldType: string;
     removedDirectiveName: string;
+    directiveRepeatedTimes: number;
   };
 };
 
@@ -672,6 +836,8 @@ export type DirectiveUsageInputObjectAddedChange = {
     isAddedInputFieldTypeNullable: boolean;
     addedInputFieldType: string;
     addedDirectiveName: string;
+    addedToNewType: boolean;
+    directiveRepeatedTimes: number;
   };
 };
 
@@ -680,7 +846,10 @@ export type DirectiveUsageInputFieldDefinitionAddedChange = {
   meta: {
     inputObjectName: string;
     inputFieldName: string;
+    inputFieldType: string;
     addedDirectiveName: string;
+    addedToNewType: boolean;
+    directiveRepeatedTimes: number;
   };
 };
 
@@ -690,6 +859,7 @@ export type DirectiveUsageInputFieldDefinitionRemovedChange = {
     inputObjectName: string;
     inputFieldName: string;
     removedDirectiveName: string;
+    directiveRepeatedTimes: number;
   };
 };
 
@@ -699,6 +869,7 @@ export type DirectiveUsageFieldAddedChange = {
     typeName: string;
     fieldName: string;
     addedDirectiveName: string;
+    directiveRepeatedTimes: number;
   };
 };
 
@@ -708,6 +879,7 @@ export type DirectiveUsageFieldRemovedChange = {
     typeName: string;
     fieldName: string;
     removedDirectiveName: string;
+    directiveRepeatedTimes: number;
   };
 };
 
@@ -716,6 +888,8 @@ export type DirectiveUsageScalarAddedChange = {
   meta: {
     scalarName: string;
     addedDirectiveName: string;
+    addedToNewType: boolean;
+    directiveRepeatedTimes: number;
   };
 };
 
@@ -724,6 +898,7 @@ export type DirectiveUsageScalarRemovedChange = {
   meta: {
     scalarName: string;
     removedDirectiveName: string;
+    directiveRepeatedTimes: number;
   };
 };
 
@@ -732,6 +907,8 @@ export type DirectiveUsageObjectAddedChange = {
   meta: {
     objectName: string;
     addedDirectiveName: string;
+    addedToNewType: boolean;
+    directiveRepeatedTimes: number;
   };
 };
 
@@ -740,6 +917,7 @@ export type DirectiveUsageObjectRemovedChange = {
   meta: {
     objectName: string;
     removedDirectiveName: string;
+    directiveRepeatedTimes: number;
   };
 };
 
@@ -748,6 +926,8 @@ export type DirectiveUsageInterfaceAddedChange = {
   meta: {
     interfaceName: string;
     addedDirectiveName: string;
+    addedToNewType: boolean;
+    directiveRepeatedTimes: number;
   };
 };
 
@@ -755,7 +935,8 @@ export type DirectiveUsageSchemaAddedChange = {
   type: typeof ChangeType.DirectiveUsageSchemaAdded;
   meta: {
     addedDirectiveName: string;
-    schemaTypeName: string;
+    addedToNewType: boolean;
+    directiveRepeatedTimes: number;
   };
 };
 
@@ -763,7 +944,7 @@ export type DirectiveUsageSchemaRemovedChange = {
   type: typeof ChangeType.DirectiveUsageSchemaRemoved;
   meta: {
     removedDirectiveName: string;
-    schemaTypeName: string;
+    directiveRepeatedTimes: number;
   };
 };
 
@@ -773,6 +954,8 @@ export type DirectiveUsageFieldDefinitionAddedChange = {
     typeName: string;
     fieldName: string;
     addedDirectiveName: string;
+    addedToNewType: boolean;
+    directiveRepeatedTimes: number;
   };
 };
 
@@ -782,16 +965,7 @@ export type DirectiveUsageFieldDefinitionRemovedChange = {
     typeName: string;
     fieldName: string;
     removedDirectiveName: string;
-  };
-};
-
-export type DirectiveUsageArgumentDefinitionChange = {
-  type: typeof ChangeType.DirectiveUsageArgumentDefinitionAdded;
-  meta: {
-    typeName: string;
-    fieldName: string;
-    argumentName: string;
-    addedDirectiveName: string;
+    directiveRepeatedTimes: number;
   };
 };
 
@@ -802,6 +976,7 @@ export type DirectiveUsageArgumentDefinitionRemovedChange = {
     fieldName: string;
     argumentName: string;
     removedDirectiveName: string;
+    directiveRepeatedTimes: number;
   };
 };
 
@@ -810,6 +985,7 @@ export type DirectiveUsageInterfaceRemovedChange = {
   meta: {
     interfaceName: string;
     removedDirectiveName: string;
+    directiveRepeatedTimes: number;
   };
 };
 
@@ -820,6 +996,47 @@ export type DirectiveUsageArgumentDefinitionAddedChange = {
     fieldName: string;
     argumentName: string;
     addedDirectiveName: string;
+    addedToNewType: boolean;
+    directiveRepeatedTimes: number;
+  };
+};
+
+export type DirectiveUsageArgumentAddedChange = {
+  type: typeof ChangeType.DirectiveUsageArgumentAdded;
+  meta: {
+    /** Name of the directive that this argument is being added to */
+    directiveName: string;
+    addedArgumentName: string;
+    addedArgumentValue: string;
+    /** If the argument had an existing value */
+    oldArgumentValue: string | null;
+    /** The nearest ancestor that is a type, if any. If null, then this change is on the schema node */
+    parentTypeName: string | null;
+    /** The nearest ancestor that is a field, if any. If null, then this change is on a type node. */
+    parentFieldName: string | null;
+    /** The nearest ancestor that is a argument, if any. If null, then this change is on a field node. */
+    parentArgumentName: string | null;
+    /** The nearest ancestor that is an enum value. If the directive is used on an enum value rather than a field, then populate this. */
+    parentEnumValueName: string | null;
+    directiveRepeatedTimes: number;
+  };
+};
+
+export type DirectiveUsageArgumentRemovedChange = {
+  type: typeof ChangeType.DirectiveUsageArgumentRemoved;
+  meta: {
+    /** Name of the directive that this argument is being removed from */
+    directiveName: string;
+    removedArgumentName: string;
+    /** The nearest ancestor that is a type, if any. If null, then this change is on the schema node */
+    parentTypeName: string | null;
+    /** The nearest ancestor that is a field, if any. If null, then this change is on a type node. */
+    parentFieldName: string | null;
+    /** The nearest ancestor that is a argument, if any. If null, then this change is on a field node. */
+    parentArgumentName: string | null;
+    /** The nearest ancestor that is an enum value. If the directive is used on an enum value rather than a field, then populate this. */
+    parentEnumValueName: string | null;
+    directiveRepeatedTimes: number;
   };
 };
 
@@ -844,6 +1061,11 @@ type Changes = {
   [ChangeType.InputFieldDescriptionChanged]: InputFieldDescriptionChangedChange;
   [ChangeType.InputFieldDefaultValueChanged]: InputFieldDefaultValueChangedChange;
   [ChangeType.InputFieldTypeChanged]: InputFieldTypeChangedChange;
+  [ChangeType.InputFieldDeprecationAdded]: InputFieldDeprecationAddedChange;
+  [ChangeType.InputFieldDeprecationRemoved]: InputFieldDeprecationRemovedChange;
+  [ChangeType.InputFieldDeprecationReasonChanged]: InputFieldDeprecationReasonChangedChange;
+  [ChangeType.InputFieldDeprecationReasonAdded]: InputFieldDeprecationReasonAddedChange;
+  [ChangeType.InputFieldDeprecationReasonRemoved]: InputFieldDeprecationReasonRemovedChange;
   [ChangeType.FieldRemoved]: FieldRemovedChange;
   [ChangeType.FieldAdded]: FieldAddedChange;
   [ChangeType.FieldDescriptionAdded]: FieldDescriptionAddedChange;
@@ -851,26 +1073,6 @@ type Changes = {
   [ChangeType.FieldDescriptionChanged]: FieldDescriptionChangedChange;
   [ChangeType.FieldArgumentAdded]: FieldArgumentAddedChange;
   [ChangeType.FieldArgumentRemoved]: FieldArgumentRemovedChange;
-  [ChangeType.InputFieldRemoved]: InputFieldRemovedChange;
-  [ChangeType.InputFieldAdded]: InputFieldAddedChange;
-  [ChangeType.InputFieldDescriptionAdded]: InputFieldDescriptionAddedChange;
-  [ChangeType.InputFieldDescriptionRemoved]: InputFieldDescriptionRemovedChange;
-  [ChangeType.InputFieldDescriptionChanged]: InputFieldDescriptionChangedChange;
-  [ChangeType.InputFieldDefaultValueChanged]: InputFieldDefaultValueChangedChange;
-  [ChangeType.InputFieldTypeChanged]: InputFieldTypeChangedChange;
-  [ChangeType.ObjectTypeInterfaceAdded]: ObjectTypeInterfaceAddedChange;
-  [ChangeType.ObjectTypeInterfaceRemoved]: ObjectTypeInterfaceRemovedChange;
-  [ChangeType.SchemaQueryTypeChanged]: SchemaQueryTypeChangedChange;
-  [ChangeType.SchemaMutationTypeChanged]: SchemaMutationTypeChangedChange;
-  [ChangeType.SchemaSubscriptionTypeChanged]: SchemaSubscriptionTypeChangedChange;
-  [ChangeType.TypeAdded]: TypeAddedChange;
-  [ChangeType.TypeRemoved]: TypeRemovedChange;
-  [ChangeType.TypeKindChanged]: TypeKindChangedChange;
-  [ChangeType.TypeDescriptionChanged]: TypeDescriptionChangedChange;
-  [ChangeType.TypeDescriptionRemoved]: TypeDescriptionRemovedChange;
-  [ChangeType.TypeDescriptionAdded]: TypeDescriptionAddedChange;
-  [ChangeType.UnionMemberAdded]: UnionMemberAddedChange;
-  [ChangeType.UnionMemberRemoved]: UnionMemberRemovedChange;
   [ChangeType.DirectiveRemoved]: DirectiveRemovedChange;
   [ChangeType.DirectiveAdded]: DirectiveAddedChange;
   [ChangeType.DirectiveArgumentAdded]: DirectiveArgumentAddedChange;
@@ -879,9 +1081,16 @@ type Changes = {
   [ChangeType.DirectiveArgumentDefaultValueChanged]: DirectiveArgumentDefaultValueChangedChange;
   [ChangeType.DirectiveArgumentTypeChanged]: DirectiveArgumentTypeChangedChange;
   [ChangeType.DirectiveDescriptionChanged]: DirectiveDescriptionChangedChange;
+  [ChangeType.DirectiveRepeatableAdded]: DirectiveRepeatableAddedChange;
+  [ChangeType.DirectiveRepeatableRemoved]: DirectiveRepeatableRemovedChange;
   [ChangeType.FieldArgumentDescriptionChanged]: FieldArgumentDescriptionChangedChange;
   [ChangeType.FieldArgumentDefaultChanged]: FieldArgumentDefaultChangedChange;
   [ChangeType.FieldArgumentTypeChanged]: FieldArgumentTypeChangedChange;
+  [ChangeType.FieldArgumentDeprecationAdded]: FieldArgumentDeprecationAddedChange;
+  [ChangeType.FieldArgumentDeprecationRemoved]: FieldArgumentDeprecationRemovedChange;
+  [ChangeType.FieldArgumentDeprecationReasonChanged]: FieldArgumentDeprecationReasonChangedChange;
+  [ChangeType.FieldArgumentDeprecationReasonAdded]: FieldArgumentDeprecationReasonAddedChange;
+  [ChangeType.FieldArgumentDeprecationReasonRemoved]: FieldArgumentDeprecationReasonRemovedChange;
   [ChangeType.DirectiveLocationAdded]: DirectiveLocationAddedChange;
   [ChangeType.DirectiveLocationRemoved]: DirectiveLocationRemovedChange;
   [ChangeType.EnumValueRemoved]: EnumValueRemovedChange;
@@ -920,6 +1129,8 @@ type Changes = {
   [ChangeType.DirectiveUsageFieldDefinitionRemoved]: DirectiveUsageFieldDefinitionRemovedChange;
   [ChangeType.DirectiveUsageInputFieldDefinitionAdded]: DirectiveUsageInputFieldDefinitionAddedChange;
   [ChangeType.DirectiveUsageInputFieldDefinitionRemoved]: DirectiveUsageInputFieldDefinitionRemovedChange;
+  [ChangeType.DirectiveUsageArgumentAdded]: DirectiveUsageArgumentAddedChange;
+  [ChangeType.DirectiveUsageArgumentRemoved]: DirectiveUsageArgumentRemovedChange;
 };
 
 export type SerializableChange = Changes[keyof Changes];

@@ -1,11 +1,11 @@
 {
   "name": "@graphql-inspector/core",
-  "version": "6.2.1",
+  "version": "9.1.0",
   "type": "module",
   "description": "Tooling for GraphQL. Compare GraphQL Schemas, check documents, find breaking changes, find similar types.",
   "repository": {
     "type": "git",
-    "url": "graphql-hive/graphql-inspector",
+    "url": "https://github.com/graphql-hive/graphql-inspector",
     "directory": "packages/core"
   },
   "author": {
@@ -15,7 +15,7 @@
   },
   "license": "MIT",
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=22.18.0"
   },
   "main": "dist/cjs/index.js",
   "module": "dist/esm/index.js",
@@ -60,12 +60,12 @@
     "prepack": "bob prepack"
   },
   "peerDependencies": {
-    "graphql": "^14.0.0 || ^15.0.0 || ^16.0.0"
+    "graphql": "^16.0.0 || ^17.0.0"
   },
   "dependencies": {
-    "dependency-graph": "1.0.0",
-    "object-inspect": "1.13.2",
-    "tslib": "2.6.2"
+    "dependency-graph": "^1.0.0",
+    "object-inspect": "^1.13.2",
+    "tslib": "~2.6.2"
   },
   "devDependencies": {
     "@types/object-inspect": "1.13.0"

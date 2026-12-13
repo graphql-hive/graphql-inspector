@@ -13,6 +13,8 @@ const descriptionChangeTypes: TypeOfChangeType[] = [
   ChangeType.InputFieldDescriptionRemoved,
   ChangeType.InputFieldDescriptionChanged,
   ChangeType.TypeDescriptionChanged,
+  ChangeType.TypeDescriptionAdded,
+  ChangeType.TypeDescriptionRemoved,
 ];
 
 export const ignoreDescriptionChanges: Rule = ({ changes }) => {

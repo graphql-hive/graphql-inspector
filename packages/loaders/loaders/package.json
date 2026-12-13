@@ -1,12 +1,12 @@
 {
   "name": "@graphql-inspector/loaders",
-  "version": "4.0.5",
+  "version": "6.0.0",
   "type": "module",
   "description": "Loaders in GraphQL Inspector",
   "repository": {
     "type": "git",
-    "url": "graphql-hive/graphql-inspector",
-    "directory": "packages/plugins/plugin"
+    "url": "https://github.com/graphql-hive/graphql-inspector",
+    "directory": "packages/plugins/loaders/loaders"
   },
   "author": {
     "name": "Kamil Kisiela",
@@ -15,7 +15,7 @@
   },
   "license": "MIT",
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=22.18.0"
   },
   "main": "dist/cjs/index.js",
   "module": "dist/esm/index.js",
@@ -61,18 +61,18 @@
     "prepack": "bob prepack"
   },
   "peerDependencies": {
-    "@graphql-inspector/config": "^4.0.0",
-    "graphql": "^14.0.0 || ^15.0.0 || ^16.0.0"
+    "@graphql-inspector/config": "workspace:^",
+    "graphql": "^16.0.0 || ^17.0.0"
   },
   "dependencies": {
-    "@graphql-tools/code-file-loader": "8.1.20",
-    "@graphql-tools/load": "8.0.19",
-    "@graphql-tools/utils": "10.8.6",
-    "tslib": "2.6.2"
+    "@graphql-tools/code-file-loader": "^9.1.3",
+    "@graphql-tools/load": "^9.1.4",
+    "@graphql-tools/utils": "^13.2.3",
+    "tslib": "~2.6.2"
   },
   "devDependencies": {
-    "@babel/core": "7.26.10",
-    "graphql": "16.9.0"
+    "@babel/core": "7.29.17",
+    "graphql": "17.0.2"
   },
   "publishConfig": {
     "directory": "dist",

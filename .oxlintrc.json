@@ -1,0 +1,307 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "import", "promise"],
+  "jsPlugins": [
+    {
+      "name": "eslint-js",
+      "specifier": "oxlint-plugin-eslint"
+    },
+    "eslint-plugin-sonarjs"
+  ],
+  "categories": {
+    "correctness": "off"
+  },
+  "options": {
+    "reportUnusedDisableDirectives": "warn"
+  },
+  "ignorePatterns": [
+    "action/index.js",
+    "vite.config.ts",
+    "example/schemas/schema.js",
+    "example/rules/custom-rule.js",
+    "integration_tests/2027/unused-hotels.js",
+    "**/__tests__/**"
+  ],
+  "rules": {
+    "eqeqeq": [
+      "error",
+      "always",
+      {
+        "null": "ignore"
+      }
+    ],
+    "eslint-js/no-restricted-syntax": [
+      "error",
+      {
+        "selector": "CallExpression[callee.name=/readFileSync|readFile|writeFileSync|writeFile/] > .arguments:last-child[type=ObjectExpression][properties.length=1] Property[key.name=encoding]",
+        "message": "Specify encoding as last argument instead of object with encoding key"
+      },
+      {
+        "selector": "CallExpression[callee.name=/readFileSync|readFile|writeFileSync|writeFile/] > .arguments:last-child[type=ObjectExpression][properties.length=0]",
+        "message": "Specify encoding as last argument"
+      },
+      {
+        "selector": "CallExpression[callee.name=readFileSync][parent.property.name=toString]",
+        "message": "toString is redundant, specify encoding as last argument"
+      },
+      {
+        "selector": "CallExpression[callee.type=MemberExpression][callee.property.name=/readFileSync|readFile|writeFileSync|writeFile/] > .arguments:last-child[type=ObjectExpression][properties.length=1] Property[key.name=encoding]",
+        "message": "Specify encoding as last argument instead of object with encoding key"
+      },
+      {
+        "selector": "CallExpression[callee.type=MemberExpression][callee.property.name=/readFileSync|readFile|writeFileSync|writeFile/] > .arguments:last-child[type=ObjectExpression][properties.length=0]",
+        "message": "Specify encoding as last argument"
+      },
+      {
+        "selector": "CallExpression[callee.name=Boolean][arguments.1.elements.length!=0]",
+        "message": "Prefer `!!…` over `Boolean(…)` because TypeScript infers a narrow literal boolean `type: true` instead of `type: boolean`."
+      },
+      {
+        "selector": "ExpressionStatement[expression.object.name=process][expression.property.name=browser]",
+        "message": "`process.browser` is deprecated, use `!!globalThis.window`"
+      }
+    ],
+    "for-direction": "error",
+    "import/extensions": ["error", "ignorePackages"],
+    "import/first": "error",
+    "import/no-default-export": "error",
+    "import/no-duplicates": "error",
+    "logical-assignment-operators": [
+      "error",
+      "always",
+      {
+        "enforceForIfStatements": true
+      }
+    ],
+    "no-array-constructor": "error",
+    "no-async-promise-executor": "error",
+    "no-case-declarations": "error",
+    "no-compare-neg-zero": "error",
+    "no-cond-assign": "error",
+    "no-console": "error",
+    "no-constant-condition": "error",
+    "no-control-regex": "error",
+    "no-debugger": "error",
+    "no-delete-var": "error",
+    "no-dupe-else-if": "error",
+    "no-duplicate-case": "error",
+    "no-else-return": [
+      "error",
+      {
+        "allowElseIf": false
+      }
+    ],
+    "no-empty": "error",
+    "no-empty-character-class": "error",
+    "no-empty-pattern": "error",
+    "no-ex-assign": "error",
+    "no-extra-boolean-cast": "error",
+    "no-fallthrough": "error",
+    "no-global-assign": "error",
+    "no-implicit-coercion": [
+      "error",
+      {
+        "disallowTemplateShorthand": true,
+        "boolean": false,
+        "number": true,
+        "string": true
+      }
+    ],
+    "no-inner-declarations": "error",
+    "no-invalid-regexp": "error",
+    "no-irregular-whitespace": "error",
+    "no-lonely-if": "error",
+    "no-loss-of-precision": "error",
+    "no-misleading-character-class": "error",
+    "no-nonoctal-decimal-escape": "error",
+    "no-prototype-builtins": "error",
+    "no-regex-spaces": "error",
+    "no-restricted-globals": [
+      "error",
+      "stop",
+      "close",
+      {
+        "name": "isNaN",
+        "message": "Use Number.isNaN instead"
+      }
+    ],
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "axios",
+            "message": "Use `fetch/node-fetch` instead."
+          },
+          {
+            "name": "moment",
+            "message": "Use `dayjs/date-fns` instead."
+          },
+          {
+            "name": "classnames",
+            "message": "Use `clsx` instead because he is faster."
+          },
+          {
+            "name": "lodash/isString.js",
+            "message": "Use `typeof yourVar === 'string'` instead."
+          },
+          {
+            "name": "lodash/isArray.js",
+            "message": "Use `Array.isArray` instead."
+          },
+          {
+            "name": "lodash/flatten.js",
+            "message": "Use `Array#flat()` instead."
+          },
+          {
+            "name": "lodash/compact.js",
+            "message": "Use `Array#filter(Boolean)` instead."
+          },
+          {
+            "name": "lodash/identity.js",
+            "message": "Use `(value) => value` instead."
+          }
+        ]
+      }
+    ],
+    "no-self-assign": "error",
+    "no-self-compare": "error",
+    "no-shadow-restricted-names": "error",
+    "no-sparse-arrays": "error",
+    "no-unreachable-loop": "error",
+    "no-unsafe-finally": "error",
+    "no-unsafe-optional-chaining": "error",
+    "no-unused-expressions": "error",
+    "no-unused-labels": "error",
+    "no-unused-vars": [
+      "error",
+      {
+        "argsIgnorePattern": "^_",
+        "varsIgnorePattern": "^_"
+      }
+    ],
+    "no-useless-backreference": "error",
+    "no-useless-catch": "error",
+    "no-useless-escape": "error",
+    "no-var": "error",
+    "no-with": "error",
+    "object-shorthand": ["error", "always"],
+    "prefer-arrow-callback": [
+      "error",
+      {
+        "allowNamedFunctions": true,
+        "allowUnboundThis": true
+      }
+    ],
+    "prefer-const": [
+      "error",
+      {
+        "destructuring": "all",
+        "ignoreReadBeforeAssign": false
+      }
+    ],
+    "prefer-object-has-own": "error",
+    "prefer-rest-params": "error",
+    "prefer-spread": "error",
+    "promise/no-multiple-resolved": "error",
+    "promise/no-nesting": "error",
+    "require-yield": "error",
+    "sonarjs/no-gratuitous-expressions": "error",
+    "sonarjs/no-identical-conditions": "error",
+    "sonarjs/no-inverted-boolean-check": "error",
+    "sonarjs/no-nested-switch": "error",
+    "sonarjs/no-unused-collection": "error",
+    "sonarjs/no-use-of-empty-return-value": "error",
+    "typescript/ban-ts-comment": "error",
+    "typescript/consistent-type-assertions": "error",
+    "typescript/no-duplicate-enum-values": "error",
+    "typescript/no-empty-object-type": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-extra-non-null-assertion": "error",
+    "typescript/no-misused-new": "error",
+    "typescript/no-namespace": "error",
+    "typescript/no-non-null-asserted-optional-chain": "error",
+    "typescript/no-require-imports": "error",
+    "typescript/no-this-alias": "error",
+    "typescript/no-unnecessary-type-constraint": "error",
+    "typescript/no-unsafe-declaration-merging": "error",
+    "typescript/no-unsafe-function-type": "error",
+    "typescript/no-wrapper-object-types": "error",
+    "typescript/prefer-as-const": "error",
+    "typescript/prefer-namespace-keyword": "error",
+    "typescript/triple-slash-reference": "error",
+    "unicorn/filename-case": "error",
+    "unicorn/no-array-for-each": "error",
+    "unicorn/no-empty-file": "error",
+    "unicorn/no-instanceof-array": "error",
+    "unicorn/no-lonely-if": "error",
+    "unicorn/no-negated-condition": "error",
+    "unicorn/no-useless-fallback-in-spread": "error",
+    "unicorn/no-useless-spread": "error",
+    "unicorn/numeric-separators-style": "error",
+    "unicorn/prefer-array-find": "error",
+    "unicorn/prefer-export-from": [
+      "error",
+      {
+        "checkUsedVariables": false
+      }
+    ],
+    "unicorn/prefer-includes": "error",
+    "unicorn/prefer-logical-operator-over-ternary": "error",
+    "unicorn/prefer-node-protocol": "error",
+    "unicorn/prefer-string-trim-start-end": "error",
+    "use-isnan": "error",
+    "valid-typeof": "error",
+    "yoda": "error"
+  },
+  "overrides": [
+    {
+      "files": ["**/*.d.ts"],
+      "rules": {
+        "no-var": "off",
+        "import/no-default-export": "off"
+      }
+    },
+    {
+      "files": ["**/*.{js,cjs,mjs}"],
+      "rules": {
+        "typescript/consistent-type-assertions": "off",
+        "no-var": "off",
+        "prefer-rest-params": "off",
+        "prefer-spread": "off",
+        "constructor-super": "error",
+        "getter-return": "error",
+        "no-class-assign": "error",
+        "no-const-assign": "error",
+        "no-dupe-class-members": "error",
+        "no-dupe-keys": "error",
+        "no-func-assign": "error",
+        "no-import-assign": "error",
+        "no-new-native-nonconstructor": "error",
+        "no-obj-calls": "error",
+        "no-redeclare": "error",
+        "no-setter-return": "error",
+        "no-this-before-super": "error",
+        "no-undef": "error",
+        "no-unreachable": "error",
+        "no-unsafe-negation": "error"
+      }
+    },
+    {
+      "files": ["packages/**"],
+      "rules": {
+        "import/no-default-export": "off",
+        "logical-assignment-operators": "off",
+        "no-console": "off",
+        "no-restricted-imports": "off",
+        "no-undef": "off",
+        "no-unused-vars": "off",
+        "prefer-object-has-own": "off",
+        "typescript/no-empty-object-type": "off",
+        "typescript/no-explicit-any": "off",
+        "typescript/no-require-imports": "off",
+        "unicorn/prefer-node-protocol": "off"
+      }
+    }
+  ]
+}

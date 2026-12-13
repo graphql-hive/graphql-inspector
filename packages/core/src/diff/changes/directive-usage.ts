@@ -7,24 +7,34 @@ import {
   GraphQLInputField,
   GraphQLInputObjectType,
   GraphQLInterfaceType,
+  GraphQLNamedType,
   GraphQLObjectType,
   GraphQLScalarType,
   GraphQLSchema,
   GraphQLUnionType,
   Kind,
+  print,
 } from 'graphql';
+import { compareLists, isDirectiveNodeEqual, isValueNodeEqual } from '../../utils/compare.js';
+import { AddChange } from '../schema.js';
 import {
   Change,
   ChangeType,
   CriticalityLevel,
-  DirectiveUsageArgumentDefinitionChange,
+  DirectiveAddedChange,
+  DirectiveRemovedChange,
+  DirectiveUsageArgumentAddedChange,
+  DirectiveUsageArgumentDefinitionAddedChange,
   DirectiveUsageArgumentDefinitionRemovedChange,
+  DirectiveUsageArgumentRemovedChange,
   DirectiveUsageEnumAddedChange,
   DirectiveUsageEnumRemovedChange,
   DirectiveUsageEnumValueAddedChange,
   DirectiveUsageEnumValueRemovedChange,
+  DirectiveUsageFieldAddedChange,
   DirectiveUsageFieldDefinitionAddedChange,
   DirectiveUsageFieldDefinitionRemovedChange,
+  DirectiveUsageFieldRemovedChange,
   DirectiveUsageInputFieldDefinitionAddedChange,
   DirectiveUsageInputFieldDefinitionRemovedChange,
   DirectiveUsageInputObjectAddedChange,
@@ -68,6 +78,13 @@ function removedSpecialDirective(
 }
 
 type KindToPayload = {
+  [Kind.FIELD]: {
+    input: {
+      field: GraphQLField<any, any, any>;
+      parentType: GraphQLInterfaceType | GraphQLObjectType<any, any>;
+    };
+    change: DirectiveAddedChange | DirectiveRemovedChange;
+  };
   [Kind.ENUM_TYPE_DEFINITION]: {
     input: GraphQLEnumType;
     change: DirectiveUsageEnumAddedChange | DirectiveUsageEnumRemovedChange;
@@ -91,7 +108,7 @@ type KindToPayload = {
     change: DirectiveUsageEnumValueAddedChange | DirectiveUsageEnumValueRemovedChange;
   };
   [Kind.SCHEMA_DEFINITION]: {
-    input: GraphQLSchema;
+    input: GraphQLSchema | null;
     change: DirectiveUsageSchemaAddedChange | DirectiveUsageSchemaRemovedChange;
   };
   [Kind.SCALAR_TYPE_DEFINITION]: {
@@ -115,7 +132,9 @@ type KindToPayload = {
       field: GraphQLInputField;
       type: GraphQLInputObjectType;
     };
-    change: DirectiveUsageArgumentDefinitionChange | DirectiveUsageArgumentDefinitionRemovedChange;
+    change:
+      | DirectiveUsageArgumentDefinitionAddedChange
+      | DirectiveUsageArgumentDefinitionRemovedChange;
   };
   [Kind.ARGUMENT]: {
     input: {
@@ -123,23 +142,27 @@ type KindToPayload = {
       type: GraphQLObjectType | GraphQLInterfaceType;
       argument: GraphQLArgument;
     };
-    change: DirectiveUsageArgumentDefinitionChange | DirectiveUsageArgumentDefinitionRemovedChange;
+    change:
+      | DirectiveUsageArgumentDefinitionAddedChange
+      | DirectiveUsageArgumentDefinitionRemovedChange;
   };
 };
 
 function buildDirectiveUsageArgumentDefinitionAddedMessage(
-  args: DirectiveUsageArgumentDefinitionChange['meta'],
+  args: DirectiveUsageArgumentDefinitionAddedChange['meta'],
 ): string {
-  return `Directive '${args.addedDirectiveName}' was added to argument '${args.argumentName}' of field '${args.fieldName}' in type '${args.typeName}'`;
+  return `Directive '@${args.addedDirectiveName}' was added to argument '${args.typeName}.${args.fieldName}(${args.argumentName}:)'`;
 }
 
 export function directiveUsageArgumentDefinitionAddedFromMeta(
-  args: DirectiveUsageArgumentDefinitionChange,
+  args: DirectiveUsageArgumentDefinitionAddedChange,
 ) {
   return {
     criticality: {
-      level: addedSpecialDirective(args.meta.addedDirectiveName, CriticalityLevel.Dangerous),
-      reason: `Directive '${args.meta.addedDirectiveName}' was added to argument '${args.meta.argumentName}'`,
+      level: args.meta.addedToNewType
+        ? CriticalityLevel.NonBreaking
+        : addedSpecialDirective(args.meta.addedDirectiveName, CriticalityLevel.Dangerous),
+      reason: `Directive '@${args.meta.addedDirectiveName}' was added to argument '${args.meta.typeName}.${args.meta.fieldName}(${args.meta.argumentName}:)'`,
     },
     type: ChangeType.DirectiveUsageArgumentDefinitionAdded,
     message: buildDirectiveUsageArgumentDefinitionAddedMessage(args.meta),
@@ -147,7 +170,7 @@ export function directiveUsageArgumentDefinitionAddedFromMeta(
       args.meta.typeName,
       args.meta.fieldName,
       args.meta.argumentName,
-      args.meta.addedDirectiveName,
+      `@${args.meta.addedDirectiveName}`,
     ].join('.'),
     meta: args.meta,
   } as const;
@@ -156,7 +179,7 @@ export function directiveUsageArgumentDefinitionAddedFromMeta(
 function buildDirectiveUsageArgumentDefinitionRemovedMessage(
   args: DirectiveUsageArgumentDefinitionRemovedChange['meta'],
 ): string {
-  return `Directive '${args.removedDirectiveName}' was removed from argument '${args.argumentName}' of field '${args.fieldName}' in type '${args.typeName}'`;
+  return `Directive '@${args.removedDirectiveName}' was removed from argument '${args.typeName}.${args.fieldName}(${args.argumentName}:)'`;
 }
 
 export function directiveUsageArgumentDefinitionRemovedFromMeta(
@@ -165,7 +188,7 @@ export function directiveUsageArgumentDefinitionRemovedFromMeta(
   return {
     criticality: {
       level: removedSpecialDirective(args.meta.removedDirectiveName, CriticalityLevel.Dangerous),
-      reason: `Directive '${args.meta.removedDirectiveName}' was removed from argument '${args.meta.argumentName}'`,
+      reason: `Directive '@${args.meta.removedDirectiveName}' was removed from argument '${args.meta.typeName}.${args.meta.fieldName}(${args.meta.argumentName}:)'`,
     },
     type: ChangeType.DirectiveUsageArgumentDefinitionRemoved,
     message: buildDirectiveUsageArgumentDefinitionRemovedMessage(args.meta),
@@ -173,7 +196,7 @@ export function directiveUsageArgumentDefinitionRemovedFromMeta(
       args.meta.typeName,
       args.meta.fieldName,
       args.meta.argumentName,
-      args.meta.removedDirectiveName,
+      `@${args.meta.removedDirectiveName}`,
     ].join('.'),
     meta: args.meta,
   } as const;
@@ -182,18 +205,20 @@ export function directiveUsageArgumentDefinitionRemovedFromMeta(
 function buildDirectiveUsageInputObjectAddedMessage(
   args: DirectiveUsageInputObjectAddedChange['meta'],
 ): string {
-  return `Directive '${args.addedDirectiveName}' was added to input object '${args.inputObjectName}'`;
+  return `Directive '@${args.addedDirectiveName}' was added to input object '${args.inputObjectName}'`;
 }
 
 export function directiveUsageInputObjectAddedFromMeta(args: DirectiveUsageInputObjectAddedChange) {
   return {
     criticality: {
-      level: addedSpecialDirective(args.meta.addedDirectiveName, CriticalityLevel.Dangerous),
-      reason: `Directive '${args.meta.addedDirectiveName}' was added to input object '${args.meta.inputObjectName}'`,
+      level: args.meta.addedToNewType
+        ? CriticalityLevel.NonBreaking
+        : addedSpecialDirective(args.meta.addedDirectiveName, CriticalityLevel.Dangerous),
+      reason: `Directive '@${args.meta.addedDirectiveName}' was added to input object '${args.meta.inputObjectName}'`,
     },
     type: ChangeType.DirectiveUsageInputObjectAdded,
     message: buildDirectiveUsageInputObjectAddedMessage(args.meta),
-    path: [args.meta.inputObjectName, args.meta.addedDirectiveName].join('.'),
+    path: [args.meta.inputObjectName, `@${args.meta.addedDirectiveName}`].join('.'),
     meta: args.meta,
   } as const;
 }
@@ -201,7 +226,7 @@ export function directiveUsageInputObjectAddedFromMeta(args: DirectiveUsageInput
 function buildDirectiveUsageInputObjectRemovedMessage(
   args: DirectiveUsageInputObjectRemovedChange['meta'],
 ): string {
-  return `Directive '${args.removedDirectiveName}' was removed from input object '${args.inputObjectName}'`;
+  return `Directive '@${args.removedDirectiveName}' was removed from input object '${args.inputObjectName}'`;
 }
 
 export function directiveUsageInputObjectRemovedFromMeta(
@@ -210,11 +235,11 @@ export function directiveUsageInputObjectRemovedFromMeta(
   return {
     criticality: {
       level: removedSpecialDirective(args.meta.removedDirectiveName, CriticalityLevel.Dangerous),
-      reason: `Directive '${args.meta.removedDirectiveName}' was removed from input object '${args.meta.inputObjectName}'`,
+      reason: `Directive '@${args.meta.removedDirectiveName}' was removed from input object '${args.meta.inputObjectName}'`,
     },
     type: ChangeType.DirectiveUsageInputObjectRemoved,
     message: buildDirectiveUsageInputObjectRemovedMessage(args.meta),
-    path: [args.meta.inputObjectName, args.meta.removedDirectiveName].join('.'),
+    path: [args.meta.inputObjectName, `@${args.meta.removedDirectiveName}`].join('.'),
     meta: args.meta,
   } as const;
 }
@@ -222,18 +247,20 @@ export function directiveUsageInputObjectRemovedFromMeta(
 function buildDirectiveUsageInterfaceAddedMessage(
   args: DirectiveUsageInterfaceAddedChange['meta'],
 ): string {
-  return `Directive '${args.addedDirectiveName}' was added to interface '${args.interfaceName}'`;
+  return `Directive '@${args.addedDirectiveName}' was added to interface '${args.interfaceName}'`;
 }
 
 export function directiveUsageInterfaceAddedFromMeta(args: DirectiveUsageInterfaceAddedChange) {
   return {
     criticality: {
-      level: addedSpecialDirective(args.meta.addedDirectiveName, CriticalityLevel.Dangerous),
-      reason: `Directive '${args.meta.addedDirectiveName}' was added to interface '${args.meta.interfaceName}'`,
+      level: args.meta.addedToNewType
+        ? CriticalityLevel.NonBreaking
+        : addedSpecialDirective(args.meta.addedDirectiveName, CriticalityLevel.Dangerous),
+      reason: `Directive '@${args.meta.addedDirectiveName}' was added to interface '${args.meta.interfaceName}'`,
     },
     type: ChangeType.DirectiveUsageInterfaceAdded,
     message: buildDirectiveUsageInterfaceAddedMessage(args.meta),
-    path: [args.meta.interfaceName, args.meta.addedDirectiveName].join('.'),
+    path: [args.meta.interfaceName, `@${args.meta.addedDirectiveName}`].join('.'),
     meta: args.meta,
   } as const;
 }
@@ -241,18 +268,18 @@ export function directiveUsageInterfaceAddedFromMeta(args: DirectiveUsageInterfa
 function buildDirectiveUsageInterfaceRemovedMessage(
   args: DirectiveUsageInterfaceRemovedChange['meta'],
 ): string {
-  return `Directive '${args.removedDirectiveName}' was removed from interface '${args.interfaceName}'`;
+  return `Directive '@${args.removedDirectiveName}' was removed from interface '${args.interfaceName}'`;
 }
 
 export function directiveUsageInterfaceRemovedFromMeta(args: DirectiveUsageInterfaceRemovedChange) {
   return {
     criticality: {
       level: removedSpecialDirective(args.meta.removedDirectiveName, CriticalityLevel.Dangerous),
-      reason: `Directive '${args.meta.removedDirectiveName}' was removed from interface '${args.meta.interfaceName}'`,
+      reason: `Directive '@${args.meta.removedDirectiveName}' was removed from interface '${args.meta.interfaceName}'`,
     },
     type: ChangeType.DirectiveUsageInterfaceRemoved,
     message: buildDirectiveUsageInterfaceRemovedMessage(args.meta),
-    path: [args.meta.interfaceName, args.meta.removedDirectiveName].join('.'),
+    path: [args.meta.interfaceName, `@${args.meta.removedDirectiveName}`].join('.'),
     meta: args.meta,
   } as const;
 }
@@ -260,7 +287,7 @@ export function directiveUsageInterfaceRemovedFromMeta(args: DirectiveUsageInter
 function buildDirectiveUsageInputFieldDefinitionAddedMessage(
   args: DirectiveUsageInputFieldDefinitionAddedChange['meta'],
 ): string {
-  return `Directive '${args.addedDirectiveName}' was added to input field '${args.inputFieldName}' in input object '${args.inputObjectName}'`;
+  return `Directive '@${args.addedDirectiveName}' was added to input field '${args.inputObjectName}.${args.inputFieldName}'`;
 }
 
 export function directiveUsageInputFieldDefinitionAddedFromMeta(
@@ -268,14 +295,18 @@ export function directiveUsageInputFieldDefinitionAddedFromMeta(
 ) {
   return {
     criticality: {
-      level: addedSpecialDirective(args.meta.addedDirectiveName, CriticalityLevel.Dangerous),
-      reason: `Directive '${args.meta.addedDirectiveName}' was added to input field '${args.meta.inputFieldName}'`,
+      level: args.meta.addedToNewType
+        ? CriticalityLevel.NonBreaking
+        : addedSpecialDirective(args.meta.addedDirectiveName, CriticalityLevel.Dangerous),
+      reason: `Directive '@${args.meta.addedDirectiveName}' was added to input field '${args.meta.inputObjectName}.${args.meta.inputFieldName}'`,
     },
     type: ChangeType.DirectiveUsageInputFieldDefinitionAdded,
     message: buildDirectiveUsageInputFieldDefinitionAddedMessage(args.meta),
-    path: [args.meta.inputObjectName, args.meta.inputFieldName, args.meta.addedDirectiveName].join(
-      '.',
-    ),
+    path: [
+      args.meta.inputObjectName,
+      args.meta.inputFieldName,
+      `@${args.meta.addedDirectiveName}`,
+    ].join('.'),
     meta: args.meta,
   } as const;
 }
@@ -283,7 +314,7 @@ export function directiveUsageInputFieldDefinitionAddedFromMeta(
 function buildDirectiveUsageInputFieldDefinitionRemovedMessage(
   args: DirectiveUsageInputFieldDefinitionRemovedChange['meta'],
 ): string {
-  return `Directive '${args.removedDirectiveName}' was removed from input field '${args.inputFieldName}' in input object '${args.inputObjectName}'`;
+  return `Directive '@${args.removedDirectiveName}' was removed from input field '${args.inputObjectName}.${args.inputFieldName}'`;
 }
 
 export function directiveUsageInputFieldDefinitionRemovedFromMeta(
@@ -292,14 +323,14 @@ export function directiveUsageInputFieldDefinitionRemovedFromMeta(
   return {
     criticality: {
       level: removedSpecialDirective(args.meta.removedDirectiveName, CriticalityLevel.Dangerous),
-      reason: `Directive '${args.meta.removedDirectiveName}' was removed from input field '${args.meta.inputFieldName}'`,
+      reason: `Directive '@${args.meta.removedDirectiveName}' was removed from input field '${args.meta.inputObjectName}.${args.meta.inputFieldName}'`,
     },
     type: ChangeType.DirectiveUsageInputFieldDefinitionRemoved,
     message: buildDirectiveUsageInputFieldDefinitionRemovedMessage(args.meta),
     path: [
       args.meta.inputObjectName,
       args.meta.inputFieldName,
-      args.meta.removedDirectiveName,
+      `@${args.meta.removedDirectiveName}`,
     ].join('.'),
     meta: args.meta,
   } as const;
@@ -308,18 +339,20 @@ export function directiveUsageInputFieldDefinitionRemovedFromMeta(
 function buildDirectiveUsageObjectAddedMessage(
   args: DirectiveUsageObjectAddedChange['meta'],
 ): string {
-  return `Directive '${args.addedDirectiveName}' was added to object '${args.objectName}'`;
+  return `Directive '@${args.addedDirectiveName}' was added to object '${args.objectName}'`;
 }
 
 export function directiveUsageObjectAddedFromMeta(args: DirectiveUsageObjectAddedChange) {
   return {
     criticality: {
-      level: addedSpecialDirective(args.meta.addedDirectiveName, CriticalityLevel.Dangerous),
-      reason: `Directive '${args.meta.addedDirectiveName}' was added to object '${args.meta.objectName}'`,
+      level: args.meta.addedToNewType
+        ? CriticalityLevel.NonBreaking
+        : addedSpecialDirective(args.meta.addedDirectiveName, CriticalityLevel.Dangerous),
+      reason: `Directive '@${args.meta.addedDirectiveName}' was added to object '${args.meta.objectName}'`,
     },
     type: ChangeType.DirectiveUsageObjectAdded,
     message: buildDirectiveUsageObjectAddedMessage(args.meta),
-    path: [args.meta.objectName, args.meta.addedDirectiveName].join('.'),
+    path: [args.meta.objectName, `@${args.meta.addedDirectiveName}`].join('.'),
     meta: args.meta,
   } as const;
 }
@@ -327,35 +360,37 @@ export function directiveUsageObjectAddedFromMeta(args: DirectiveUsageObjectAdde
 function buildDirectiveUsageObjectRemovedMessage(
   args: DirectiveUsageObjectRemovedChange['meta'],
 ): string {
-  return `Directive '${args.removedDirectiveName}' was removed from object '${args.objectName}'`;
+  return `Directive '@${args.removedDirectiveName}' was removed from object '${args.objectName}'`;
 }
 
 export function directiveUsageObjectRemovedFromMeta(args: DirectiveUsageObjectRemovedChange) {
   return {
     criticality: {
       level: removedSpecialDirective(args.meta.removedDirectiveName, CriticalityLevel.Dangerous),
-      reason: `Directive '${args.meta.removedDirectiveName}' was removed from object '${args.meta.objectName}'`,
+      reason: `Directive '@${args.meta.removedDirectiveName}' was removed from object '${args.meta.objectName}'`,
     },
     type: ChangeType.DirectiveUsageObjectRemoved,
     message: buildDirectiveUsageObjectRemovedMessage(args.meta),
-    path: [args.meta.objectName, args.meta.removedDirectiveName].join('.'),
+    path: [args.meta.objectName, `@${args.meta.removedDirectiveName}`].join('.'),
     meta: args.meta,
   } as const;
 }
 
 function buildDirectiveUsageEnumAddedMessage(args: DirectiveUsageEnumAddedChange['meta']): string {
-  return `Directive '${args.addedDirectiveName}' was added to enum '${args.enumName}'`;
+  return `Directive '@${args.addedDirectiveName}' was added to enum '${args.enumName}'`;
 }
 
 export function directiveUsageEnumAddedFromMeta(args: DirectiveUsageEnumAddedChange) {
   return {
     criticality: {
-      level: addedSpecialDirective(args.meta.addedDirectiveName, CriticalityLevel.Dangerous),
-      reason: `Directive '${args.meta.addedDirectiveName}' was added to enum '${args.meta.enumName}'`,
+      level: args.meta.addedToNewType
+        ? CriticalityLevel.NonBreaking
+        : addedSpecialDirective(args.meta.addedDirectiveName, CriticalityLevel.Dangerous),
+      reason: `Directive '@${args.meta.addedDirectiveName}' was added to enum '${args.meta.enumName}'`,
     },
     type: ChangeType.DirectiveUsageEnumAdded,
     message: buildDirectiveUsageEnumAddedMessage(args.meta),
-    path: [args.meta.enumName, args.meta.addedDirectiveName].join('.'),
+    path: [args.meta.enumName, `@${args.meta.addedDirectiveName}`].join('.'),
     meta: args.meta,
   } as const;
 }
@@ -363,18 +398,37 @@ export function directiveUsageEnumAddedFromMeta(args: DirectiveUsageEnumAddedCha
 function buildDirectiveUsageEnumRemovedMessage(
   args: DirectiveUsageEnumRemovedChange['meta'],
 ): string {
-  return `Directive '${args.removedDirectiveName}' was removed from enum '${args.enumName}'`;
+  return `Directive '@${args.removedDirectiveName}' was removed from enum '${args.enumName}'`;
 }
 
 export function directiveUsageEnumRemovedFromMeta(args: DirectiveUsageEnumRemovedChange) {
   return {
     criticality: {
       level: removedSpecialDirective(args.meta.removedDirectiveName, CriticalityLevel.Dangerous),
-      reason: `Directive '${args.meta.removedDirectiveName}' was removed from enum '${args.meta.enumName}'`,
+      reason: `Directive '@${args.meta.removedDirectiveName}' was removed from enum '${args.meta.enumName}'`,
     },
     type: ChangeType.DirectiveUsageEnumRemoved,
     message: buildDirectiveUsageEnumRemovedMessage(args.meta),
-    path: [args.meta.enumName, args.meta.removedDirectiveName].join('.'),
+    path: [args.meta.enumName, `@${args.meta.removedDirectiveName}`].join('.'),
+    meta: args.meta,
+  } as const;
+}
+
+function buildDirectiveUsageFieldAddedMessage(
+  args: DirectiveUsageFieldAddedChange['meta'],
+): string {
+  return `Directive '@${args.addedDirectiveName}' was added to field '${args.typeName}.${args.fieldName}'`;
+}
+
+export function directiveUsageFieldAddedFromMeta(args: DirectiveUsageFieldAddedChange) {
+  return {
+    criticality: {
+      level: addedSpecialDirective(args.meta.addedDirectiveName, CriticalityLevel.Dangerous),
+      reason: `Directive '@${args.meta.addedDirectiveName}' was added to field '${args.meta.typeName}.${args.meta.fieldName}'`,
+    },
+    type: ChangeType.DirectiveUsageFieldAdded,
+    message: buildDirectiveUsageFieldAddedMessage(args.meta),
+    path: [args.meta.typeName, args.meta.fieldName, args.meta.addedDirectiveName].join('.'),
     meta: args.meta,
   } as const;
 }
@@ -382,7 +436,7 @@ export function directiveUsageEnumRemovedFromMeta(args: DirectiveUsageEnumRemove
 function buildDirectiveUsageFieldDefinitionAddedMessage(
   args: DirectiveUsageFieldDefinitionAddedChange['meta'],
 ): string {
-  return `Directive '${args.addedDirectiveName}' was added to field '${args.typeName}.${args.fieldName}'`;
+  return `Directive '@${args.addedDirectiveName}' was added to field '${args.typeName}.${args.fieldName}'`;
 }
 
 export function directiveUsageFieldDefinitionAddedFromMeta(
@@ -390,12 +444,33 @@ export function directiveUsageFieldDefinitionAddedFromMeta(
 ) {
   return {
     criticality: {
-      level: addedSpecialDirective(args.meta.addedDirectiveName, CriticalityLevel.Dangerous),
-      reason: `Directive '${args.meta.addedDirectiveName}' was added to field '${args.meta.fieldName}'`,
+      level: args.meta.addedToNewType
+        ? CriticalityLevel.NonBreaking
+        : addedSpecialDirective(args.meta.addedDirectiveName, CriticalityLevel.Dangerous),
+      reason: `Directive '@${args.meta.addedDirectiveName}' was added to field '${args.meta.typeName}.${args.meta.fieldName}'`,
     },
     type: ChangeType.DirectiveUsageFieldDefinitionAdded,
     message: buildDirectiveUsageFieldDefinitionAddedMessage(args.meta),
-    path: [args.meta.typeName, args.meta.fieldName, args.meta.addedDirectiveName].join('.'),
+    path: [args.meta.typeName, args.meta.fieldName, `@${args.meta.addedDirectiveName}`].join('.'),
+    meta: args.meta,
+  } as const;
+}
+
+function buildDirectiveUsageFieldRemovedMessage(
+  args: DirectiveUsageFieldRemovedChange['meta'],
+): string {
+  return `Directive '@${args.removedDirectiveName}' was removed from field '${args.typeName}.${args.fieldName}'`;
+}
+
+export function directiveUsageFieldRemovedFromMeta(args: DirectiveUsageFieldRemovedChange) {
+  return {
+    criticality: {
+      level: removedSpecialDirective(args.meta.removedDirectiveName, CriticalityLevel.Dangerous),
+      reason: `Directive '@${args.meta.removedDirectiveName}' was removed from field '${args.meta.typeName}.${args.meta.fieldName}'`,
+    },
+    type: ChangeType.DirectiveUsageFieldRemoved,
+    message: buildDirectiveUsageFieldRemovedMessage(args.meta),
+    path: [args.meta.typeName, args.meta.fieldName, args.meta.removedDirectiveName].join('.'),
     meta: args.meta,
   } as const;
 }
@@ -403,7 +478,7 @@ export function directiveUsageFieldDefinitionAddedFromMeta(
 function buildDirectiveUsageFieldDefinitionRemovedMessage(
   args: DirectiveUsageFieldDefinitionRemovedChange['meta'],
 ): string {
-  return `Directive '${args.removedDirectiveName}' was removed from field '${args.typeName}.${args.fieldName}'`;
+  return `Directive '@${args.removedDirectiveName}' was removed from field '${args.typeName}.${args.fieldName}'`;
 }
 
 export function directiveUsageFieldDefinitionRemovedFromMeta(
@@ -412,11 +487,11 @@ export function directiveUsageFieldDefinitionRemovedFromMeta(
   return {
     criticality: {
       level: removedSpecialDirective(args.meta.removedDirectiveName, CriticalityLevel.Dangerous),
-      reason: `Directive '${args.meta.removedDirectiveName}' was removed from field '${args.meta.fieldName}'`,
+      reason: `Directive '@${args.meta.removedDirectiveName}' was removed from field '${args.meta.typeName}.${args.meta.fieldName}'`,
     },
     type: ChangeType.DirectiveUsageFieldDefinitionRemoved,
     message: buildDirectiveUsageFieldDefinitionRemovedMessage(args.meta),
-    path: [args.meta.typeName, args.meta.fieldName, args.meta.removedDirectiveName].join('.'),
+    path: [args.meta.typeName, args.meta.fieldName, `@${args.meta.removedDirectiveName}`].join('.'),
     meta: args.meta,
   } as const;
 }
@@ -424,18 +499,22 @@ export function directiveUsageFieldDefinitionRemovedFromMeta(
 function buildDirectiveUsageEnumValueAddedMessage(
   args: DirectiveUsageEnumValueAddedChange['meta'],
 ): string {
-  return `Directive '${args.addedDirectiveName}' was added to enum value '${args.enumName}.${args.enumValueName}'`;
+  return `Directive '@${args.addedDirectiveName}' was added to enum value '${args.enumName}.${args.enumValueName}'`;
 }
 
 export function directiveUsageEnumValueAddedFromMeta(args: DirectiveUsageEnumValueAddedChange) {
   return {
     criticality: {
-      level: addedSpecialDirective(args.meta.addedDirectiveName, CriticalityLevel.Dangerous),
-      reason: `Directive '${args.meta.addedDirectiveName}' was added to enum value '${args.meta.enumName}.${args.meta.enumValueName}'`,
+      level: args.meta.addedToNewType
+        ? CriticalityLevel.NonBreaking
+        : addedSpecialDirective(args.meta.addedDirectiveName, CriticalityLevel.Dangerous),
+      reason: `Directive '@${args.meta.addedDirectiveName}' was added to enum value '${args.meta.enumName}.${args.meta.enumValueName}'`,
     },
     type: ChangeType.DirectiveUsageEnumValueAdded,
     message: buildDirectiveUsageEnumValueAddedMessage(args.meta),
-    path: [args.meta.enumName, args.meta.enumValueName, args.meta.addedDirectiveName].join('.'),
+    path: [args.meta.enumName, args.meta.enumValueName, `@${args.meta.addedDirectiveName}`].join(
+      '.',
+    ),
     meta: args.meta,
   } as const;
 }
@@ -443,18 +522,20 @@ export function directiveUsageEnumValueAddedFromMeta(args: DirectiveUsageEnumVal
 function buildDirectiveUsageEnumValueRemovedMessage(
   args: DirectiveUsageEnumValueRemovedChange['meta'],
 ): string {
-  return `Directive '${args.removedDirectiveName}' was removed from enum value '${args.enumName}.${args.enumValueName}'`;
+  return `Directive '@${args.removedDirectiveName}' was removed from enum value '${args.enumName}.${args.enumValueName}'`;
 }
 
 export function directiveUsageEnumValueRemovedFromMeta(args: DirectiveUsageEnumValueRemovedChange) {
   return {
     criticality: {
       level: removedSpecialDirective(args.meta.removedDirectiveName, CriticalityLevel.Dangerous),
-      reason: `Directive '${args.meta.removedDirectiveName}' was removed from enum value '${args.meta.enumName}.${args.meta.enumValueName}'`,
+      reason: `Directive '@${args.meta.removedDirectiveName}' was removed from enum value '${args.meta.enumName}.${args.meta.enumValueName}'`,
     },
     type: ChangeType.DirectiveUsageEnumValueRemoved,
     message: buildDirectiveUsageEnumValueRemovedMessage(args.meta),
-    path: [args.meta.enumName, args.meta.enumValueName, args.meta.removedDirectiveName].join('.'),
+    path: [args.meta.enumName, args.meta.enumValueName, `@${args.meta.removedDirectiveName}`].join(
+      '.',
+    ),
     meta: args.meta,
   } as const;
 }
@@ -462,18 +543,20 @@ export function directiveUsageEnumValueRemovedFromMeta(args: DirectiveUsageEnumV
 function buildDirectiveUsageSchemaAddedMessage(
   args: DirectiveUsageSchemaAddedChange['meta'],
 ): string {
-  return `Directive '${args.addedDirectiveName}' was added to schema '${args.schemaTypeName}'`;
+  return `Directive '@${args.addedDirectiveName}' was added to schema`;
 }
 
 export function directiveUsageSchemaAddedFromMeta(args: DirectiveUsageSchemaAddedChange) {
   return {
     criticality: {
-      level: addedSpecialDirective(args.meta.addedDirectiveName, CriticalityLevel.Dangerous),
-      reason: `Directive '${args.meta.addedDirectiveName}' was added to schema '${args.meta.schemaTypeName}'`,
+      level: args.meta.addedToNewType
+        ? CriticalityLevel.NonBreaking
+        : addedSpecialDirective(args.meta.addedDirectiveName, CriticalityLevel.Dangerous),
+      reason: `Directive '@${args.meta.addedDirectiveName}' was added to schema`,
     },
     type: ChangeType.DirectiveUsageSchemaAdded,
     message: buildDirectiveUsageSchemaAddedMessage(args.meta),
-    path: [args.meta.schemaTypeName, args.meta.addedDirectiveName].join('.'),
+    path: `.@${args.meta.addedDirectiveName}`,
     meta: args.meta,
   } as const;
 }
@@ -481,18 +564,18 @@ export function directiveUsageSchemaAddedFromMeta(args: DirectiveUsageSchemaAdde
 function buildDirectiveUsageSchemaRemovedMessage(
   args: DirectiveUsageSchemaRemovedChange['meta'],
 ): string {
-  return `Directive '${args.removedDirectiveName}' was removed from schema '${args.schemaTypeName}'`;
+  return `Directive '@${args.removedDirectiveName}' was removed from schema`;
 }
 
 export function directiveUsageSchemaRemovedFromMeta(args: DirectiveUsageSchemaRemovedChange) {
   return {
     criticality: {
       level: removedSpecialDirective(args.meta.removedDirectiveName, CriticalityLevel.Dangerous),
-      reason: `Directive '${args.meta.removedDirectiveName}' was removed from schema '${args.meta.schemaTypeName}'`,
+      reason: `Directive '@${args.meta.removedDirectiveName}' was removed from schema`,
     },
     type: ChangeType.DirectiveUsageSchemaRemoved,
     message: buildDirectiveUsageSchemaRemovedMessage(args.meta),
-    path: [args.meta.schemaTypeName, args.meta.removedDirectiveName].join('.'),
+    path: `.@${args.meta.removedDirectiveName}`,
     meta: args.meta,
   } as const;
 }
@@ -500,18 +583,20 @@ export function directiveUsageSchemaRemovedFromMeta(args: DirectiveUsageSchemaRe
 function buildDirectiveUsageScalarAddedMessage(
   args: DirectiveUsageScalarAddedChange['meta'],
 ): string {
-  return `Directive '${args.addedDirectiveName}' was added to scalar '${args.scalarName}'`;
+  return `Directive '@${args.addedDirectiveName}' was added to scalar '${args.scalarName}'`;
 }
 
 export function directiveUsageScalarAddedFromMeta(args: DirectiveUsageScalarAddedChange) {
   return {
     criticality: {
-      level: addedSpecialDirective(args.meta.addedDirectiveName, CriticalityLevel.Dangerous),
-      reason: `Directive '${args.meta.addedDirectiveName}' was added to scalar '${args.meta.scalarName}'`,
+      level: args.meta.addedToNewType
+        ? CriticalityLevel.NonBreaking
+        : addedSpecialDirective(args.meta.addedDirectiveName, CriticalityLevel.Dangerous),
+      reason: `Directive '@${args.meta.addedDirectiveName}' was added to scalar '${args.meta.scalarName}'`,
     },
     type: ChangeType.DirectiveUsageScalarAdded,
     message: buildDirectiveUsageScalarAddedMessage(args.meta),
-    path: [args.meta.scalarName, args.meta.addedDirectiveName].join('.'),
+    path: [args.meta.scalarName, `@${args.meta.addedDirectiveName}`].join('.'),
     meta: args.meta,
   } as const;
 }
@@ -519,18 +604,18 @@ export function directiveUsageScalarAddedFromMeta(args: DirectiveUsageScalarAdde
 function buildDirectiveUsageScalarRemovedMessage(
   args: DirectiveUsageScalarRemovedChange['meta'],
 ): string {
-  return `Directive '${args.removedDirectiveName}' was removed from scalar '${args.scalarName}'`;
+  return `Directive '@${args.removedDirectiveName}' was removed from scalar '${args.scalarName}'`;
 }
 
 export function directiveUsageScalarRemovedFromMeta(args: DirectiveUsageScalarRemovedChange) {
   return {
     criticality: {
       level: removedSpecialDirective(args.meta.removedDirectiveName, CriticalityLevel.Dangerous),
-      reason: `Directive '${args.meta.removedDirectiveName}' was removed from scalar '${args.meta.scalarName}'`,
+      reason: `Directive '@${args.meta.removedDirectiveName}' was removed from scalar '${args.meta.scalarName}'`,
     },
     type: ChangeType.DirectiveUsageScalarRemoved,
     message: buildDirectiveUsageScalarRemovedMessage(args.meta),
-    path: [args.meta.scalarName, args.meta.removedDirectiveName].join('.'),
+    path: [args.meta.scalarName, `@${args.meta.removedDirectiveName}`].join('.'),
     meta: args.meta,
   } as const;
 }
@@ -538,18 +623,20 @@ export function directiveUsageScalarRemovedFromMeta(args: DirectiveUsageScalarRe
 function buildDirectiveUsageUnionMemberAddedMessage(
   args: DirectiveUsageUnionMemberAddedChange['meta'],
 ): string {
-  return `Directive '${args.addedDirectiveName}' was added to union member '${args.unionName}'`;
+  return `Directive '@${args.addedDirectiveName}' was added to union '${args.unionName}'`;
 }
 
 export function directiveUsageUnionMemberAddedFromMeta(args: DirectiveUsageUnionMemberAddedChange) {
   return {
     criticality: {
-      level: addedSpecialDirective(args.meta.addedDirectiveName, CriticalityLevel.Dangerous),
-      reason: `Directive '${args.meta.addedDirectiveName}' was added to union member '${args.meta.unionName}.${args.meta.addedUnionMemberTypeName}'`,
+      level: args.meta.addedToNewType
+        ? CriticalityLevel.NonBreaking
+        : addedSpecialDirective(args.meta.addedDirectiveName, CriticalityLevel.Dangerous),
+      reason: `Directive '@${args.meta.addedDirectiveName}' was added to union '${args.meta.unionName}'`,
     },
     type: ChangeType.DirectiveUsageUnionMemberAdded,
     message: buildDirectiveUsageUnionMemberAddedMessage(args.meta),
-    path: [args.meta.unionName, args.meta.addedDirectiveName].join('.'),
+    path: [args.meta.unionName, `@${args.meta.addedDirectiveName}`].join('.'),
     meta: args.meta,
   } as const;
 }
@@ -557,7 +644,7 @@ export function directiveUsageUnionMemberAddedFromMeta(args: DirectiveUsageUnion
 function buildDirectiveUsageUnionMemberRemovedMessage(
   args: DirectiveUsageUnionMemberRemovedChange['meta'],
 ): string {
-  return `Directive '${args.removedDirectiveName}' was removed from union member '${args.unionName}'`;
+  return `Directive '@${args.removedDirectiveName}' was removed from union '${args.unionName}'`;
 }
 
 export function directiveUsageUnionMemberRemovedFromMeta(
@@ -566,20 +653,49 @@ export function directiveUsageUnionMemberRemovedFromMeta(
   return {
     criticality: {
       level: removedSpecialDirective(args.meta.removedDirectiveName, CriticalityLevel.Dangerous),
-      reason: `Directive '${args.meta.removedDirectiveName}' was removed from union member '${args.meta.unionName}.${args.meta.removedUnionMemberTypeName}'`,
+      reason: `Directive '@${args.meta.removedDirectiveName}' was removed from union '${args.meta.unionName}'`,
     },
     type: ChangeType.DirectiveUsageUnionMemberRemoved,
     message: buildDirectiveUsageUnionMemberRemovedMessage(args.meta),
-    path: [args.meta.unionName, args.meta.removedDirectiveName].join('.'),
+    path: [args.meta.unionName, `@${args.meta.removedDirectiveName}`].join('.'),
     meta: args.meta,
   } as const;
 }
+
+export type DirectiveUsageAddedChange =
+  | typeof ChangeType.DirectiveUsageArgumentDefinitionAdded
+  | typeof ChangeType.DirectiveUsageInputFieldDefinitionAdded
+  | typeof ChangeType.DirectiveUsageInputObjectAdded
+  | typeof ChangeType.DirectiveUsageInterfaceAdded
+  | typeof ChangeType.DirectiveUsageObjectAdded
+  | typeof ChangeType.DirectiveUsageEnumAdded
+  | typeof ChangeType.DirectiveUsageFieldDefinitionAdded
+  | typeof ChangeType.DirectiveUsageUnionMemberAdded
+  | typeof ChangeType.DirectiveUsageEnumValueAdded
+  | typeof ChangeType.DirectiveUsageSchemaAdded
+  | typeof ChangeType.DirectiveUsageScalarAdded
+  | typeof ChangeType.DirectiveUsageFieldAdded;
+
+export type DirectiveUsageRemovedChange =
+  | typeof ChangeType.DirectiveUsageArgumentDefinitionRemoved
+  | typeof ChangeType.DirectiveUsageInputFieldDefinitionRemoved
+  | typeof ChangeType.DirectiveUsageInputObjectRemoved
+  | typeof ChangeType.DirectiveUsageInterfaceRemoved
+  | typeof ChangeType.DirectiveUsageObjectRemoved
+  | typeof ChangeType.DirectiveUsageEnumRemoved
+  | typeof ChangeType.DirectiveUsageFieldDefinitionRemoved
+  | typeof ChangeType.DirectiveUsageUnionMemberRemoved
+  | typeof ChangeType.DirectiveUsageEnumValueRemoved
+  | typeof ChangeType.DirectiveUsageSchemaRemoved
+  | typeof ChangeType.DirectiveUsageScalarRemoved
+  | typeof ChangeType.DirectiveUsageFieldRemoved;
 
 export function directiveUsageAdded<K extends keyof KindToPayload>(
   kind: K,
   directive: ConstDirectiveNode,
   payload: KindToPayload[K]['input'],
-): Change {
+  addedToNewType: boolean,
+): Change<DirectiveUsageAddedChange> {
   if (isOfKind(kind, Kind.ARGUMENT, payload)) {
     return directiveUsageArgumentDefinitionAddedFromMeta({
       type: ChangeType.DirectiveUsageArgumentDefinitionAdded,
@@ -588,6 +704,11 @@ export function directiveUsageAdded<K extends keyof KindToPayload>(
         argumentName: payload.argument.name,
         fieldName: payload.field.name,
         typeName: payload.type.name,
+        addedToNewType,
+        directiveRepeatedTimes: directiveRepeatTimes(
+          payload.argument.astNode?.directives ?? [],
+          directive,
+        ),
       },
     });
   }
@@ -597,7 +718,13 @@ export function directiveUsageAdded<K extends keyof KindToPayload>(
       meta: {
         addedDirectiveName: directive.name.value,
         inputFieldName: payload.field.name,
+        inputFieldType: payload.field.type.toString(),
         inputObjectName: payload.type.name,
+        addedToNewType,
+        directiveRepeatedTimes: directiveRepeatTimes(
+          payload.field.astNode?.directives ?? [],
+          directive,
+        ),
       },
     });
   }
@@ -610,6 +737,8 @@ export function directiveUsageAdded<K extends keyof KindToPayload>(
         addedInputFieldType: payload.name,
         inputObjectName: payload.name,
         isAddedInputFieldTypeNullable: kind === Kind.INPUT_VALUE_DEFINITION,
+        addedToNewType,
+        directiveRepeatedTimes: directiveRepeatTimes(payload.astNode?.directives ?? [], directive),
       },
     });
   }
@@ -619,6 +748,8 @@ export function directiveUsageAdded<K extends keyof KindToPayload>(
       meta: {
         addedDirectiveName: directive.name.value,
         interfaceName: payload.name,
+        addedToNewType,
+        directiveRepeatedTimes: directiveRepeatTimes(payload.astNode?.directives ?? [], directive),
       },
     });
   }
@@ -628,6 +759,8 @@ export function directiveUsageAdded<K extends keyof KindToPayload>(
       meta: {
         objectName: payload.name,
         addedDirectiveName: directive.name.value,
+        addedToNewType,
+        directiveRepeatedTimes: directiveRepeatTimes(payload.astNode?.directives ?? [], directive),
       },
     });
   }
@@ -637,6 +770,22 @@ export function directiveUsageAdded<K extends keyof KindToPayload>(
       meta: {
         enumName: payload.name,
         addedDirectiveName: directive.name.value,
+        addedToNewType,
+        directiveRepeatedTimes: directiveRepeatTimes(payload.astNode?.directives ?? [], directive),
+      },
+    });
+  }
+  if (isOfKind(kind, Kind.FIELD, payload)) {
+    return directiveUsageFieldAddedFromMeta({
+      type: ChangeType.DirectiveUsageFieldAdded,
+      meta: {
+        addedDirectiveName: directive.name.value,
+        fieldName: payload.field.name,
+        typeName: payload.parentType.name,
+        directiveRepeatedTimes: directiveRepeatTimes(
+          payload.field.astNode?.directives ?? [],
+          directive,
+        ),
       },
     });
   }
@@ -647,6 +796,11 @@ export function directiveUsageAdded<K extends keyof KindToPayload>(
         addedDirectiveName: directive.name.value,
         fieldName: payload.field.name,
         typeName: payload.parentType.name,
+        addedToNewType,
+        directiveRepeatedTimes: directiveRepeatTimes(
+          payload.field.astNode?.directives ?? [],
+          directive,
+        ),
       },
     });
   }
@@ -657,6 +811,8 @@ export function directiveUsageAdded<K extends keyof KindToPayload>(
         addedDirectiveName: directive.name.value,
         addedUnionMemberTypeName: payload.name,
         unionName: payload.name,
+        addedToNewType,
+        directiveRepeatedTimes: directiveRepeatTimes(payload.astNode?.directives ?? [], directive),
       },
     });
   }
@@ -667,6 +823,11 @@ export function directiveUsageAdded<K extends keyof KindToPayload>(
         enumName: payload.type.name,
         enumValueName: payload.value.name,
         addedDirectiveName: directive.name.value,
+        addedToNewType,
+        directiveRepeatedTimes: directiveRepeatTimes(
+          payload.value.astNode?.directives ?? [],
+          directive,
+        ),
       },
     });
   }
@@ -675,7 +836,8 @@ export function directiveUsageAdded<K extends keyof KindToPayload>(
       type: ChangeType.DirectiveUsageSchemaAdded,
       meta: {
         addedDirectiveName: directive.name.value,
-        schemaTypeName: payload.getQueryType()?.name || '',
+        addedToNewType,
+        directiveRepeatedTimes: directiveRepeatTimes(payload?.astNode?.directives ?? [], directive),
       },
     });
   }
@@ -685,11 +847,37 @@ export function directiveUsageAdded<K extends keyof KindToPayload>(
       meta: {
         scalarName: payload.name,
         addedDirectiveName: directive.name.value,
+        addedToNewType,
+        directiveRepeatedTimes: directiveRepeatTimes(payload.astNode?.directives ?? [], directive),
       },
     });
   }
 
   return {} as any;
+}
+
+/**
+ * Counts the number of times a directive with the same name
+ * exists in the directives array before the passed directive.
+ *
+ * This is important for repeatable directives because it
+ * determines which instance of the directive usage the change applies to.
+ */
+function directiveRepeatTimes(
+  directives: readonly ConstDirectiveNode[],
+  directive: ConstDirectiveNode,
+) {
+  const name = directive.name.value;
+  let repeats = 0;
+  for (const d of directives) {
+    if (d.name.value === name) {
+      repeats += 1;
+    }
+    if (d === directive) {
+      return repeats;
+    }
+  }
+  return 0;
 }
 
 export function directiveUsageRemoved<K extends keyof KindToPayload>(
@@ -705,6 +893,10 @@ export function directiveUsageRemoved<K extends keyof KindToPayload>(
         argumentName: payload.argument.name,
         fieldName: payload.field.name,
         typeName: payload.type.name,
+        directiveRepeatedTimes: directiveRepeatTimes(
+          payload.argument.astNode?.directives ?? [],
+          directive,
+        ),
       },
     });
   }
@@ -715,6 +907,10 @@ export function directiveUsageRemoved<K extends keyof KindToPayload>(
         removedDirectiveName: directive.name.value,
         inputFieldName: payload.field.name,
         inputObjectName: payload.type.name,
+        directiveRepeatedTimes: directiveRepeatTimes(
+          payload.field.astNode?.directives ?? [],
+          directive,
+        ),
       },
     });
   }
@@ -727,6 +923,7 @@ export function directiveUsageRemoved<K extends keyof KindToPayload>(
         removedInputFieldType: payload.name,
         inputObjectName: payload.name,
         isRemovedInputFieldTypeNullable: kind === Kind.INPUT_VALUE_DEFINITION,
+        directiveRepeatedTimes: directiveRepeatTimes(payload.astNode?.directives ?? [], directive),
       },
     });
   }
@@ -736,6 +933,7 @@ export function directiveUsageRemoved<K extends keyof KindToPayload>(
       meta: {
         removedDirectiveName: directive.name.value,
         interfaceName: payload.name,
+        directiveRepeatedTimes: directiveRepeatTimes(payload.astNode?.directives ?? [], directive),
       },
     });
   }
@@ -745,6 +943,7 @@ export function directiveUsageRemoved<K extends keyof KindToPayload>(
       meta: {
         objectName: payload.name,
         removedDirectiveName: directive.name.value,
+        directiveRepeatedTimes: directiveRepeatTimes(payload.astNode?.directives ?? [], directive),
       },
     });
   }
@@ -754,6 +953,21 @@ export function directiveUsageRemoved<K extends keyof KindToPayload>(
       meta: {
         enumName: payload.name,
         removedDirectiveName: directive.name.value,
+        directiveRepeatedTimes: directiveRepeatTimes(payload.astNode?.directives ?? [], directive),
+      },
+    });
+  }
+  if (isOfKind(kind, Kind.FIELD, payload)) {
+    return directiveUsageFieldRemovedFromMeta({
+      type: ChangeType.DirectiveUsageFieldRemoved,
+      meta: {
+        removedDirectiveName: directive.name.value,
+        fieldName: payload.field.name,
+        typeName: payload.parentType.name,
+        directiveRepeatedTimes: directiveRepeatTimes(
+          payload.field.astNode?.directives ?? [],
+          directive,
+        ),
       },
     });
   }
@@ -764,6 +978,10 @@ export function directiveUsageRemoved<K extends keyof KindToPayload>(
         removedDirectiveName: directive.name.value,
         fieldName: payload.field.name,
         typeName: payload.parentType.name,
+        directiveRepeatedTimes: directiveRepeatTimes(
+          payload.field.astNode?.directives ?? [],
+          directive,
+        ),
       },
     });
   }
@@ -774,6 +992,7 @@ export function directiveUsageRemoved<K extends keyof KindToPayload>(
         removedDirectiveName: directive.name.value,
         removedUnionMemberTypeName: payload.name,
         unionName: payload.name,
+        directiveRepeatedTimes: directiveRepeatTimes(payload.astNode?.directives ?? [], directive),
       },
     });
   }
@@ -784,6 +1003,10 @@ export function directiveUsageRemoved<K extends keyof KindToPayload>(
         enumName: payload.type.name,
         enumValueName: payload.value.name,
         removedDirectiveName: directive.name.value,
+        directiveRepeatedTimes: directiveRepeatTimes(
+          payload.value.astNode?.directives ?? [],
+          directive,
+        ),
       },
     });
   }
@@ -792,7 +1015,7 @@ export function directiveUsageRemoved<K extends keyof KindToPayload>(
       type: ChangeType.DirectiveUsageSchemaRemoved,
       meta: {
         removedDirectiveName: directive.name.value,
-        schemaTypeName: payload.getQueryType()?.name || '',
+        directiveRepeatedTimes: directiveRepeatTimes(payload?.astNode?.directives ?? [], directive),
       },
     });
   }
@@ -802,6 +1025,7 @@ export function directiveUsageRemoved<K extends keyof KindToPayload>(
       meta: {
         scalarName: payload.name,
         removedDirectiveName: directive.name.value,
+        directiveRepeatedTimes: directiveRepeatTimes(payload.astNode?.directives ?? [], directive),
       },
     });
   }
@@ -815,4 +1039,202 @@ function isOfKind<K extends keyof KindToPayload>(
   _value: any,
 ): _value is KindToPayload[K]['input'] {
   return kind === expectedKind;
+}
+
+/**
+ * Describes where a directive usage lives, using schema coordinates.
+ *
+ * { parentTypeName: 'Query', parentFieldName: 'a', parentArgumentName: null, parentEnumValueName: null } -> "field 'Query.a'"
+ * { parentTypeName: 'Query', parentFieldName: 'a', parentArgumentName: 'id', parentEnumValueName: null } -> "argument 'Query.a(id:)'"
+ * { parentTypeName: 'Color', parentFieldName: null, parentArgumentName: null, parentEnumValueName: 'RED' } -> "enum value 'Color.RED'"
+ * { parentTypeName: 'Query', parentFieldName: null, parentArgumentName: null, parentEnumValueName: null } -> "type 'Query'"
+ * { parentTypeName: null, ... } -> "schema"
+ */
+function describeDirectiveUsageLocation(args: {
+  parentTypeName: string | null;
+  parentFieldName: string | null;
+  parentArgumentName: string | null;
+  parentEnumValueName: string | null;
+}): string {
+  if (args.parentTypeName === null) {
+    return 'schema';
+  }
+  if (args.parentFieldName !== null && args.parentArgumentName !== null) {
+    return `argument '${args.parentTypeName}.${args.parentFieldName}(${args.parentArgumentName}:)'`;
+  }
+  if (args.parentFieldName !== null) {
+    return `field '${args.parentTypeName}.${args.parentFieldName}'`;
+  }
+  if (args.parentEnumValueName !== null) {
+    return `enum value '${args.parentTypeName}.${args.parentEnumValueName}'`;
+  }
+  return `type '${args.parentTypeName}'`;
+}
+
+export function directiveUsageArgumentAddedFromMeta(
+  args: DirectiveUsageArgumentAddedChange,
+): Change {
+  return {
+    type: ChangeType.DirectiveUsageArgumentAdded,
+    criticality: {
+      level: CriticalityLevel.NonBreaking,
+    },
+    message: `Argument '${args.meta.addedArgumentName}' was added to '@${args.meta.directiveName}' on ${describeDirectiveUsageLocation(args.meta)}`,
+    path: [
+      /** If the type is missing then this must be a directive on a schema */
+      args.meta.parentTypeName ?? '',
+      args.meta.parentFieldName ?? args.meta.parentEnumValueName,
+      args.meta.parentArgumentName,
+      `@${args.meta.directiveName}`,
+      args.meta.addedArgumentName,
+    ]
+      .filter(p => p !== null)
+      .join('.'),
+    meta: args.meta,
+  };
+}
+
+export function directiveUsageArgumentRemovedFromMeta(
+  args: DirectiveUsageArgumentRemovedChange,
+): Change {
+  return {
+    type: ChangeType.DirectiveUsageArgumentRemoved,
+    criticality: {
+      level: CriticalityLevel.Dangerous,
+      reason: `Changing an argument on a directive can change runtime behavior.`,
+    },
+    message: `Argument '${args.meta.removedArgumentName}' was removed from '@${args.meta.directiveName}' on ${describeDirectiveUsageLocation(args.meta)}`,
+    path: [
+      /** If the type is missing then this must be a directive on a schema */
+      args.meta.parentTypeName ?? '',
+      args.meta.parentFieldName ?? args.meta.parentEnumValueName,
+      args.meta.parentArgumentName,
+      `@${args.meta.directiveName}`,
+      args.meta.removedArgumentName,
+    ]
+      .filter(a => a !== null)
+      .join('.'),
+    meta: args.meta,
+  };
+}
+
+export function directiveUsageChanged(
+  oldDirective: ConstDirectiveNode | null,
+  newDirective: ConstDirectiveNode,
+  addChange: AddChange,
+  parentType?: GraphQLNamedType,
+  parentField?: GraphQLField<any, any> | GraphQLInputField,
+  parentArgument?: GraphQLArgument,
+  parentEnumValue?: GraphQLEnumValue,
+) {
+  if (oldDirective && isDirectiveNodeEqual(oldDirective, newDirective)) {
+    return;
+  }
+
+  compareLists(oldDirective?.arguments || [], newDirective.arguments || [], {
+    onAdded(argument) {
+      addChange(
+        directiveUsageArgumentAddedFromMeta({
+          type: ChangeType.DirectiveUsageArgumentAdded,
+          meta: {
+            addedArgumentName: argument.name.value,
+            addedArgumentValue: print(argument.value),
+            oldArgumentValue: null,
+            directiveName: newDirective.name.value,
+            parentTypeName: parentType?.name ?? null,
+            parentFieldName: parentField?.name ?? null,
+            parentArgumentName: parentArgument?.name ?? null,
+            parentEnumValueName: parentEnumValue?.name ?? null,
+            directiveRepeatedTimes:
+              // @todo should this lastly fall back to the GraphQLSchema?
+              directiveRepeatTimes(
+                (parentEnumValue || parentArgument || parentField || parentType)?.astNode
+                  ?.directives ?? [],
+                newDirective,
+              ),
+          },
+        }),
+      );
+    },
+
+    /** Treat a mutual change as a removal then addition. */
+    onMutual(argument) {
+      if (
+        argument.oldVersion &&
+        isValueNodeEqual(argument.oldVersion.value, argument.newVersion.value)
+      ) {
+        return;
+      }
+
+      if (argument.oldVersion) {
+        addChange(
+          directiveUsageArgumentRemovedFromMeta({
+            type: ChangeType.DirectiveUsageArgumentRemoved,
+            meta: {
+              removedArgumentName: argument.oldVersion.name.value,
+              directiveName: newDirective.name.value,
+              parentTypeName: parentType?.name ?? null,
+              parentFieldName: parentField?.name ?? null,
+              parentArgumentName: parentArgument?.name ?? null,
+              parentEnumValueName: parentEnumValue?.name ?? null,
+              directiveRepeatedTimes:
+                // @todo should this lastly fall back to the GraphQLSchema?
+                directiveRepeatTimes(
+                  (parentEnumValue || parentArgument || parentField || parentType)?.astNode
+                    ?.directives ?? [],
+                  newDirective,
+                ),
+            },
+          }),
+        );
+      }
+
+      addChange(
+        directiveUsageArgumentAddedFromMeta({
+          type: ChangeType.DirectiveUsageArgumentAdded,
+          meta: {
+            addedArgumentName: argument.newVersion.name.value,
+            addedArgumentValue: print(argument.newVersion.value),
+            oldArgumentValue:
+              (argument.oldVersion?.value && print(argument.oldVersion.value)) ?? null,
+            directiveName: newDirective.name.value,
+            parentTypeName: parentType?.name ?? null,
+            parentFieldName: parentField?.name ?? null,
+            parentArgumentName: parentArgument?.name ?? null,
+            parentEnumValueName: parentEnumValue?.name ?? null,
+            directiveRepeatedTimes:
+              // @todo should this lastly fall back to the GraphQLSchema?
+              directiveRepeatTimes(
+                (parentEnumValue || parentArgument || parentField || parentType)?.astNode
+                  ?.directives ?? [],
+                newDirective,
+              ),
+          },
+        }),
+      );
+    },
+
+    onRemoved(argument) {
+      addChange(
+        directiveUsageArgumentRemovedFromMeta({
+          type: ChangeType.DirectiveUsageArgumentRemoved,
+          meta: {
+            removedArgumentName: argument.name.value,
+            directiveName: newDirective.name.value,
+            parentTypeName: parentType?.name ?? null,
+            parentFieldName: parentField?.name ?? null,
+            parentArgumentName: parentArgument?.name ?? null,
+            parentEnumValueName: parentEnumValue?.name ?? null,
+            directiveRepeatedTimes:
+              // @todo should this lastly fall back to the GraphQLSchema?
+              directiveRepeatTimes(
+                (parentEnumValue || parentArgument || parentField || parentType)?.astNode
+                  ?.directives ?? [],
+                newDirective,
+              ),
+          },
+        }),
+      );
+    },
+  });
 }

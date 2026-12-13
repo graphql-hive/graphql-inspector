@@ -1,11 +1,11 @@
 {
   "name": "@graphql-inspector/audit-command",
-  "version": "5.0.8",
+  "version": "7.0.0",
   "type": "module",
   "description": "Audit Documents in GraphQL Inspector",
   "repository": {
     "type": "git",
-    "url": "graphql-hive/graphql-inspector",
+    "url": "https://github.com/graphql-hive/graphql-inspector",
     "directory": "packages/commands/audit"
   },
   "author": {
@@ -15,7 +15,7 @@
   },
   "license": "MIT",
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=22.18.0"
   },
   "main": "dist/cjs/index.js",
   "module": "dist/esm/index.js",
@@ -61,18 +61,18 @@
     "prepack": "bob prepack"
   },
   "peerDependencies": {
-    "graphql": "^14.0.0 || ^15.0.0 || ^16.0.0"
+    "graphql": "^16.0.0 || ^17.0.0"
   },
   "dependencies": {
-    "@graphql-inspector/commands": "workspace:*",
-    "@graphql-inspector/core": "workspace:*",
-    "@graphql-inspector/logger": "workspace:*",
-    "@graphql-tools/utils": "10.8.6",
-    "cli-table3": "0.6.3",
-    "tslib": "2.6.2"
+    "@graphql-inspector/commands": "workspace:^",
+    "@graphql-inspector/core": "workspace:^",
+    "@graphql-inspector/logger": "workspace:^",
+    "@graphql-tools/utils": "^13.2.3",
+    "cli-table3": "^0.6.3",
+    "tslib": "~2.6.2"
   },
   "devDependencies": {
-    "graphql": "16.9.0"
+    "graphql": "17.0.2"
   },
   "publishConfig": {
     "directory": "dist",

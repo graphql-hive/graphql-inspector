@@ -1,6 +1,5 @@
 import { buildClientSchema, buildSchema, introspectionFromSchema } from 'graphql';
 import { Change, CriticalityLevel, diff } from '../../src/index.js';
-import { findBestMatch } from '../../src/utils/string.js';
 
 test('same schema', async () => {
   const schemaA = buildSchema(/* GraphQL */ `
@@ -68,7 +67,7 @@ test('renamed query', async () => {
 
   expect(changed).toBeDefined();
   expect(changed.criticality.level).toEqual(CriticalityLevel.Breaking);
-  expect(changed.message).toEqual(`Schema query root has changed from 'Query' to 'RootQuery'`);
+  expect(changed.message).toEqual(`Schema query root type was changed from 'Query' to 'RootQuery'`);
 });
 
 test('new field and field changed', async () => {
@@ -94,7 +93,7 @@ test('new field and field changed', async () => {
   expect(changed.message).toEqual(`Field 'Query.fieldA' changed type from 'String!' to 'Int'`);
   expect(added).toBeDefined();
   expect(added.criticality.level).toEqual(CriticalityLevel.NonBreaking);
-  expect(added.message).toEqual(`Field 'fieldB' was added to object type 'Query'`);
+  expect(added.message).toEqual(`Object field 'Query.fieldB' was added`);
 });
 
 test('schema from an introspection result should be the same', async () => {
@@ -275,121 +274,61 @@ test('huge test', async () => {
   `);
 
   const changes = await diff(schemaA, schemaB);
-
-  for (const msg of [
-    `Type 'WillBeRemoved' was removed`,
-    `Type 'DType' was added`,
-    `Field 'Query.a' description changed from 'Just a simple string' to 'This description has been changed'`,
-    `Argument 'anArg: String' was removed from field 'Query.a'`,
-    `Field 'Query.b' changed type from 'BType' to 'Int!'`,
-    `Description 'The Query Root of this schema' on type 'Query' has changed to 'Query Root description changed'`,
-    `'BType' kind changed from 'ObjectTypeDefinition' to 'InputObjectTypeDefinition'`,
-    `Input field 'b' was removed from input object type 'AInput'`,
-    `Input field 'c' of type 'String!' was added to input object type 'AInput'`,
-    `Input field 'AInput.a' description changed from 'a' to 'changed'`,
-    `Input field 'AInput.a' default value changed from '"1"' to '1'`,
-    `Input field 'ListInput.a' default value changed from '[ 'foo' ]' to '[ 'bar' ]'`,
-    `Input field 'AInput.a' changed type from 'String' to 'Int'`,
-    `'CType' object implements 'AnInterface' interface`,
-    `Field 'c' was removed from object type 'CType'`,
-    `Field 'b' was added to object type 'CType'`,
-    `Deprecation reason on field 'CType.a' has changed from 'whynot' to 'cuz'`,
-    `Argument 'arg: Int' added to field 'CType.a'`,
-    `Default value '10' was added to argument 'arg' on field 'CType.d'`,
-    `Member 'BType' was removed from Union type 'MyUnion'`,
-    `Member 'DType' was added to Union type 'MyUnion'`,
-    `Field 'anotherInterfaceField' was removed from interface 'AnotherInterface'`,
-    `Field 'b' was added to interface 'AnotherInterface'`,
-    `'WithInterfaces' object type no longer implements 'AnotherInterface' interface`,
-    `Description for argument 'a' on field 'WithArguments.a' changed from 'Meh' to 'Description for a'`,
-    `Type for argument 'b' on field 'WithArguments.a' changed from 'String' to 'String!'`,
-    `Default value for argument 'arg' on field 'WithArguments.b' changed from '1' to '2'`,
-    `Enum value 'C' was removed from enum 'Options'`,
-    `Enum value 'D' was added to enum 'Options'`,
-    `Description 'Stuff' was added to enum value 'Options.A'`,
-    `Enum value 'Options.E' was deprecated with reason 'No longer supported'`,
-    `Enum value 'Options.F' deprecation reason changed from 'Old' to 'New'`,
-    `Directive 'willBeRemoved' was removed`,
-    `Directive 'yolo2' was added`,
-    `Directive 'yolo' description changed from 'Old' to 'New'`,
-    `Location 'FRAGMENT_SPREAD' was removed from directive 'yolo'`,
-    `Location 'INLINE_FRAGMENT' was removed from directive 'yolo'`,
-    `Location 'FIELD_DEFINITION' was added to directive 'yolo'`,
-    `Argument 'willBeRemoved' was removed from directive 'yolo'`,
-    `Description for argument 'someArg' on directive 'yolo' changed from 'Included when true.' to 'someArg does stuff'`,
-    `Type for argument 'someArg' on directive 'yolo' changed from 'Boolean!' to 'String!'`,
-    `Default value '"Test"' was added to argument 'anotherArg' on directive 'yolo'`,
-  ]) {
-    try {
-      expect(changes.some(c => c.message === msg)).toEqual(true);
-    } catch (e) {
-      console.log(`Couldn't find: ${msg}`);
-      const match = findBestMatch(
-        msg,
-        changes.map(c => ({
-          typeId: c.path || '',
-          value: c.message,
-        })),
-      );
-
-      if (match.bestMatch) {
-        console.log(`We found a similar change: ${match.bestMatch.target.value}`);
-      }
-
-      throw e;
-    }
-  }
-
-  for (const path of [
-    'WillBeRemoved',
-    'DType',
-    'Query.a',
-    'Query.a.anArg',
-    'Query.b',
-    'Query',
-    'BType',
-    'AInput.b',
-    'AInput.c',
-    'AInput.a',
-    'AInput.a',
-    'AInput.a',
-    'CType',
-    'CType.c',
-    'CType.b',
-    'CType.a',
-    'CType.a.arg',
-    'CType.d.arg',
-    'MyUnion',
-    'MyUnion',
-    'AnotherInterface.anotherInterfaceField',
-    'AnotherInterface.b',
-    'WithInterfaces',
-    'WithArguments.a.a',
-    'WithArguments.a.b',
-    'WithArguments.b.arg',
-    'Options.C',
-    'Options.D',
-    'Options.A',
-    'Options.E',
-    'Options.F',
-    '@willBeRemoved',
-    '@yolo2',
-    '@yolo',
-    '@yolo',
-    '@yolo',
-    '@yolo',
-    '@yolo.willBeRemoved',
-    '@yolo.someArg',
-    '@yolo.someArg',
-    '@yolo.anotherArg',
-  ]) {
-    try {
-      expect(changes.some(c => c.path === path)).toEqual(true);
-    } catch (e) {
-      console.log(`Couldn't find: ${path}`);
-      throw e;
-    }
-  }
+  expect(changes.map(c => `[${c.criticality.level}] ${c.path}: ${c.message}`))
+    .toMatchInlineSnapshot(`
+      [
+        "[BREAKING] @willBeRemoved: Directive '@willBeRemoved' was removed",
+        "[NON_BREAKING] @yolo2: Directive '@yolo2' was added",
+        "[NON_BREAKING] @yolo2: Location 'FIELD' was added to directive '@yolo2'",
+        "[NON_BREAKING] @yolo2: Argument '@yolo2(someArg:)' was added",
+        "[NON_BREAKING] @yolo: Directive '@yolo' description changed from 'Old' to 'New'",
+        "[NON_BREAKING] @yolo: Location 'FIELD_DEFINITION' was added to directive '@yolo'",
+        "[BREAKING] @yolo: Location 'FRAGMENT_SPREAD' was removed from directive '@yolo'",
+        "[BREAKING] @yolo: Location 'INLINE_FRAGMENT' was removed from directive '@yolo'",
+        "[BREAKING] @yolo.willBeRemoved: Argument '@yolo(willBeRemoved:)' was removed",
+        "[NON_BREAKING] @yolo.someArg: Argument '@yolo(someArg:)' description changed from 'Included when true.' to 'someArg does stuff'",
+        "[BREAKING] @yolo.someArg: Argument '@yolo(someArg:)' changed type from 'Boolean!' to 'String!'",
+        "[DANGEROUS] @yolo.anotherArg: Argument '@yolo(anotherArg:)' default value '"Test"' was added",
+        "[BREAKING] WillBeRemoved: Type 'WillBeRemoved' was removed",
+        "[NON_BREAKING] DType: Type 'DType' was added",
+        "[NON_BREAKING] DType.b: Object field 'DType.b' was added",
+        "[BREAKING] AInput.b: Input field 'AInput.b' was removed",
+        "[BREAKING] AInput.c: Input field 'AInput.c' of type 'String!' was added",
+        "[NON_BREAKING] AInput.a: Input field 'AInput.a' description changed from 'a' to 'changed'",
+        "[DANGEROUS] AInput.a: Input field 'AInput.a' default value changed from '"1"' to '1'",
+        "[BREAKING] AInput.a: Input field 'AInput.a' changed type from 'String' to 'Int'",
+        "[DANGEROUS] ListInput.a: Input field 'ListInput.a' default value changed from '[ 'foo' ]' to '[ 'bar' ]'",
+        "[NON_BREAKING] Query.a: Field 'Query.a' description changed from 'Just a simple string' to 'This description has been changed'",
+        "[BREAKING] Query.a.anArg: Argument 'Query.a(anArg:)' of type 'String' was removed",
+        "[BREAKING] Query.b: Field 'Query.b' changed type from 'BType' to 'Int!'",
+        "[NON_BREAKING] Query: Description 'The Query Root of this schema' on type 'Query' has changed to 'Query Root description changed'",
+        "[BREAKING] BType: 'BType' kind changed from 'ObjectTypeDefinition' to 'InputObjectTypeDefinition'",
+        "[DANGEROUS] CType: 'CType' object implements 'AnInterface' interface",
+        "[BREAKING] CType.c: Object field 'CType.c' was removed",
+        "[NON_BREAKING] CType.b: Object field 'CType.b' was added",
+        "[NON_BREAKING] CType.a.@deprecated: Deprecation reason on field 'CType.a' has changed from 'whynot' to 'cuz'",
+        "[NON_BREAKING] CType.a.arg: Argument 'CType.a(arg:)' of type 'Int' was added",
+        "[DANGEROUS] CType.a.@deprecated.reason: Argument 'reason' was removed from '@deprecated' on field 'CType.a'",
+        "[NON_BREAKING] CType.a.@deprecated.reason: Argument 'reason' was added to '@deprecated' on field 'CType.a'",
+        "[DANGEROUS] CType.d.arg: Argument 'CType.d(arg:)' default value '10' was added",
+        "[BREAKING] MyUnion: Member 'BType' was removed from Union type 'MyUnion'",
+        "[DANGEROUS] MyUnion: Member 'DType' was added to Union type 'MyUnion'",
+        "[BREAKING] AnotherInterface.anotherInterfaceField: Interface field 'AnotherInterface.anotherInterfaceField' was removed",
+        "[NON_BREAKING] AnotherInterface.b: Interface field 'AnotherInterface.b' was added",
+        "[BREAKING] WithInterfaces: 'WithInterfaces' object type no longer implements 'AnotherInterface' interface",
+        "[NON_BREAKING] WithArguments.a.a: Argument 'WithArguments.a(a:)' description changed from 'Meh' to 'Description for a'",
+        "[BREAKING] WithArguments.a.b: Argument 'WithArguments.a(b:)' changed type from 'String' to 'String!'",
+        "[DANGEROUS] WithArguments.b.arg: Argument 'WithArguments.b(arg:)' default value changed from '1' to '2'",
+        "[BREAKING] Options.C: Enum value 'Options.C' was removed",
+        "[DANGEROUS] Options.D: Enum value 'Options.D' was added",
+        "[NON_BREAKING] Options.A: Description 'Stuff' was added to enum value 'Options.A'",
+        "[NON_BREAKING] Options.E.@deprecated: Enum value 'Options.E' was deprecated with reason 'No longer supported'",
+        "[NON_BREAKING] Options.E.@deprecated: Directive '@deprecated' was added to enum value 'Options.E'",
+        "[NON_BREAKING] Options.F.@deprecated: Enum value 'Options.F' deprecation reason changed from 'Old' to 'New'",
+        "[DANGEROUS] Options.F.@deprecated.reason: Argument 'reason' was removed from '@deprecated' on enum value 'Options.F'",
+        "[NON_BREAKING] Options.F.@deprecated.reason: Argument 'reason' was added to '@deprecated' on enum value 'Options.F'",
+      ]
+    `);
 });
 
 test('array as default value in argument (same)', async () => {
@@ -429,7 +368,7 @@ test('array as default value in argument (different)', async () => {
   expect(changes[0]).toBeDefined();
   expect(changes[0].criticality.level).toEqual(CriticalityLevel.Dangerous);
   expect(changes[0].message).toEqual(
-    `Default value for argument 'b' on field 'MyInterface.a' changed from '[ 'Hello' ]' to '[ 'Goodbye' ]'`,
+    `Argument 'MyInterface.a(b:)' default value changed from '[ 'Hello' ]' to '[ 'Goodbye' ]'`,
   );
   expect(changes[0].path).toEqual(`MyInterface.a.b`);
 });
@@ -820,9 +759,276 @@ test('adding root type should not be breaking', async () => {
   `);
 
   const changes = await diff(schemaA, schemaB);
-  const subscription = changes[0];
+  expect(changes).toMatchInlineSnapshot(`
+    [
+      {
+        "criticality": {
+          "level": "NON_BREAKING",
+        },
+        "message": "Schema subscription type was set to 'Subscription'.",
+        "meta": {
+          "newSubscriptionTypeName": "Subscription",
+          "oldSubscriptionTypeName": null,
+        },
+        "type": "SCHEMA_SUBSCRIPTION_TYPE_CHANGED",
+      },
+      {
+        "criticality": {
+          "level": "NON_BREAKING",
+        },
+        "message": "Type 'Subscription' was added",
+        "meta": {
+          "addedTypeKind": "ObjectTypeDefinition",
+          "addedTypeName": "Subscription",
+        },
+        "path": "Subscription",
+        "type": "TYPE_ADDED",
+      },
+      {
+        "criticality": {
+          "level": "NON_BREAKING",
+        },
+        "message": "Object field 'Subscription.onFoo' was added",
+        "meta": {
+          "addedFieldName": "onFoo",
+          "addedFieldReturnType": "String",
+          "typeName": "Subscription",
+          "typeType": "object type",
+        },
+        "path": "Subscription.onFoo",
+        "type": "FIELD_ADDED",
+      },
+    ]
+  `);
+});
 
-  expect(changes).toHaveLength(1);
-  expect(subscription).toBeDefined();
-  expect(subscription!.criticality.level).toEqual(CriticalityLevel.NonBreaking);
+test('null old schema', async () => {
+  const schemaA = null;
+
+  const schemaB = buildSchema(/* GraphQL */ `
+    type Query {
+      foo: String
+    }
+
+    type Subscription {
+      onFoo: String
+    }
+  `);
+
+  const changes = await diff(schemaA, schemaB);
+  expect(changes).toMatchInlineSnapshot(`
+    [
+      {
+        "criticality": {
+          "level": "NON_BREAKING",
+        },
+        "message": "Schema query root type was set to 'Query'.",
+        "meta": {
+          "newQueryTypeName": "Query",
+          "oldQueryTypeName": null,
+        },
+        "type": "SCHEMA_QUERY_TYPE_CHANGED",
+      },
+      {
+        "criticality": {
+          "level": "NON_BREAKING",
+        },
+        "message": "Schema subscription type was set to 'Subscription'.",
+        "meta": {
+          "newSubscriptionTypeName": "Subscription",
+          "oldSubscriptionTypeName": null,
+        },
+        "type": "SCHEMA_SUBSCRIPTION_TYPE_CHANGED",
+      },
+      {
+        "criticality": {
+          "level": "NON_BREAKING",
+        },
+        "message": "Type 'Query' was added",
+        "meta": {
+          "addedTypeKind": "ObjectTypeDefinition",
+          "addedTypeName": "Query",
+        },
+        "path": "Query",
+        "type": "TYPE_ADDED",
+      },
+      {
+        "criticality": {
+          "level": "NON_BREAKING",
+        },
+        "message": "Object field 'Query.foo' was added",
+        "meta": {
+          "addedFieldName": "foo",
+          "addedFieldReturnType": "String",
+          "typeName": "Query",
+          "typeType": "object type",
+        },
+        "path": "Query.foo",
+        "type": "FIELD_ADDED",
+      },
+      {
+        "criticality": {
+          "level": "NON_BREAKING",
+        },
+        "message": "Type 'Subscription' was added",
+        "meta": {
+          "addedTypeKind": "ObjectTypeDefinition",
+          "addedTypeName": "Subscription",
+        },
+        "path": "Subscription",
+        "type": "TYPE_ADDED",
+      },
+      {
+        "criticality": {
+          "level": "NON_BREAKING",
+        },
+        "message": "Object field 'Subscription.onFoo' was added",
+        "meta": {
+          "addedFieldName": "onFoo",
+          "addedFieldReturnType": "String",
+          "typeName": "Subscription",
+          "typeType": "object type",
+        },
+        "path": "Subscription.onFoo",
+        "type": "FIELD_ADDED",
+      },
+    ]
+  `);
+});
+
+test('null new schema', async () => {
+  const schemaA = buildSchema(/* GraphQL */ `
+    type Query {
+      foo: String
+    }
+
+    type Subscription {
+      onFoo: String
+    }
+  `);
+
+  const schemaB = null;
+
+  const changes = await diff(schemaA, schemaB);
+  expect(changes).toMatchInlineSnapshot(`
+    [
+      {
+        "criticality": {
+          "level": "BREAKING",
+        },
+        "message": "Schema query root type 'Query' was removed.",
+        "meta": {
+          "newQueryTypeName": null,
+          "oldQueryTypeName": "Query",
+        },
+        "type": "SCHEMA_QUERY_TYPE_CHANGED",
+      },
+      {
+        "criticality": {
+          "level": "BREAKING",
+        },
+        "message": "Schema subscription type 'Subscription' was removed.",
+        "meta": {
+          "newSubscriptionTypeName": null,
+          "oldSubscriptionTypeName": "Subscription",
+        },
+        "type": "SCHEMA_SUBSCRIPTION_TYPE_CHANGED",
+      },
+      {
+        "criticality": {
+          "level": "BREAKING",
+        },
+        "message": "Type 'Query' was removed",
+        "meta": {
+          "removedTypeName": "Query",
+        },
+        "path": "Query",
+        "type": "TYPE_REMOVED",
+      },
+      {
+        "criticality": {
+          "level": "BREAKING",
+        },
+        "message": "Type 'Subscription' was removed",
+        "meta": {
+          "removedTypeName": "Subscription",
+        },
+        "path": "Subscription",
+        "type": "TYPE_REMOVED",
+      },
+    ]
+  `);
+});
+
+test('adding directive using extend schema', async () => {
+  const schemaA = buildSchema(/* GraphQL */ `
+    directive @foo on SCHEMA
+    type Query {
+      foo: String
+    }
+  `);
+
+  const schemaB = buildSchema(/* GraphQL */ `
+    directive @foo on SCHEMA
+    extend schema @foo
+    type Query {
+      foo: String
+    }
+  `);
+
+  const changes = await diff(schemaA, schemaB);
+  expect(changes).toMatchInlineSnapshot(`
+    [
+      {
+        "criticality": {
+          "level": "DANGEROUS",
+          "reason": "Directive '@foo' was added to schema",
+        },
+        "message": "Directive '@foo' was added to schema",
+        "meta": {
+          "addedDirectiveName": "foo",
+          "addedToNewType": false,
+          "directiveRepeatedTimes": 0,
+        },
+        "path": ".@foo",
+        "type": "DIRECTIVE_USAGE_SCHEMA_ADDED",
+      },
+    ]
+  `);
+});
+
+test('removing directive using extend schema', async () => {
+  const schemaA = buildSchema(/* GraphQL */ `
+    directive @foo on SCHEMA
+    extend schema @foo
+    type Query {
+      foo: String
+    }
+  `);
+
+  const schemaB = buildSchema(/* GraphQL */ `
+    directive @foo on SCHEMA
+    type Query {
+      foo: String
+    }
+  `);
+
+  const changes = await diff(schemaA, schemaB);
+  expect(changes).toMatchInlineSnapshot(`
+    [
+      {
+        "criticality": {
+          "level": "DANGEROUS",
+          "reason": "Directive '@foo' was removed from schema",
+        },
+        "message": "Directive '@foo' was removed from schema",
+        "meta": {
+          "directiveRepeatedTimes": 0,
+          "removedDirectiveName": "foo",
+        },
+        "path": ".@foo",
+        "type": "DIRECTIVE_USAGE_SCHEMA_REMOVED",
+      },
+    ]
+  `);
 });

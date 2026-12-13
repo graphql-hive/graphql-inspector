@@ -9,14 +9,23 @@ import {
 } from './change.js';
 
 function buildSchemaQueryTypeChangedMessage(args: SchemaQueryTypeChangedChange['meta']): string {
-  return `Schema query root has changed from '${args.oldQueryTypeName}' to '${args.newQueryTypeName}'`;
+  if (args.oldQueryTypeName === null) {
+    return `Schema query root type was set to '${args.newQueryTypeName}'.`;
+  }
+  if (args.newQueryTypeName === null) {
+    return `Schema query root type '${args.oldQueryTypeName}' was removed.`;
+  }
+  return `Schema query root type was changed from '${args.oldQueryTypeName}' to '${args.newQueryTypeName}'`;
 }
 
 export function schemaQueryTypeChangedFromMeta(args: SchemaQueryTypeChangedChange) {
   return {
     type: ChangeType.SchemaQueryTypeChanged,
     criticality: {
-      level: CriticalityLevel.Breaking,
+      level:
+        args.meta.oldQueryTypeName === null
+          ? CriticalityLevel.NonBreaking
+          : CriticalityLevel.Breaking,
     },
     message: buildSchemaQueryTypeChangedMessage(args.meta),
     meta: args.meta,
@@ -24,11 +33,11 @@ export function schemaQueryTypeChangedFromMeta(args: SchemaQueryTypeChangedChang
 }
 
 export function schemaQueryTypeChanged(
-  oldSchema: GraphQLSchema,
-  newSchema: GraphQLSchema,
+  oldSchema: GraphQLSchema | null,
+  newSchema: GraphQLSchema | null,
 ): Change<typeof ChangeType.SchemaQueryTypeChanged> {
-  const oldName = (oldSchema.getQueryType() || ({} as any)).name || 'unknown';
-  const newName = (newSchema.getQueryType() || ({} as any)).name || 'unknown';
+  const oldName = oldSchema?.getQueryType()?.name || null;
+  const newName = newSchema?.getQueryType()?.name || null;
 
   return schemaQueryTypeChangedFromMeta({
     type: ChangeType.SchemaQueryTypeChanged,
@@ -42,14 +51,23 @@ export function schemaQueryTypeChanged(
 function buildSchemaMutationTypeChangedMessage(
   args: SchemaMutationTypeChangedChange['meta'],
 ): string {
-  return `Schema mutation root has changed from '${args.oldMutationTypeName}' to '${args.newMutationTypeName}'`;
+  if (args.oldMutationTypeName === null) {
+    return `Schema mutation type was set to '${args.newMutationTypeName}'.`;
+  }
+  if (args.newMutationTypeName === null) {
+    return `Schema mutation type '${args.oldMutationTypeName}' was removed.`;
+  }
+  return `Schema mutation type was changed from '${args.oldMutationTypeName}' to '${args.newMutationTypeName}'`;
 }
 
 export function schemaMutationTypeChangedFromMeta(args: SchemaMutationTypeChangedChange) {
   return {
     type: ChangeType.SchemaMutationTypeChanged,
     criticality: {
-      level: CriticalityLevel.Breaking,
+      level:
+        args.meta.oldMutationTypeName === null
+          ? CriticalityLevel.NonBreaking
+          : CriticalityLevel.Breaking,
     },
     message: buildSchemaMutationTypeChangedMessage(args.meta),
     meta: args.meta,
@@ -57,11 +75,11 @@ export function schemaMutationTypeChangedFromMeta(args: SchemaMutationTypeChange
 }
 
 export function schemaMutationTypeChanged(
-  oldSchema: GraphQLSchema,
-  newSchema: GraphQLSchema,
+  oldSchema: GraphQLSchema | null,
+  newSchema: GraphQLSchema | null,
 ): Change<typeof ChangeType.SchemaMutationTypeChanged> {
-  const oldName = (oldSchema.getMutationType() || ({} as any)).name || 'unknown';
-  const newName = (newSchema.getMutationType() || ({} as any)).name || 'unknown';
+  const oldName = oldSchema?.getMutationType()?.name || null;
+  const newName = newSchema?.getMutationType()?.name || null;
 
   return schemaMutationTypeChangedFromMeta({
     type: ChangeType.SchemaMutationTypeChanged,
@@ -75,14 +93,23 @@ export function schemaMutationTypeChanged(
 function buildSchemaSubscriptionTypeChangedMessage(
   args: SchemaSubscriptionTypeChangedChange['meta'],
 ): string {
-  return `Schema subscription root has changed from '${args.oldSubscriptionTypeName}' to '${args.newSubscriptionTypeName}'`;
+  if (args.oldSubscriptionTypeName === null) {
+    return `Schema subscription type was set to '${args.newSubscriptionTypeName}'.`;
+  }
+  if (args.newSubscriptionTypeName === null) {
+    return `Schema subscription type '${args.oldSubscriptionTypeName}' was removed.`;
+  }
+  return `Schema subscription type was changed from '${args.oldSubscriptionTypeName}' to '${args.newSubscriptionTypeName}'`;
 }
 
 export function schemaSubscriptionTypeChangedFromMeta(args: SchemaSubscriptionTypeChangedChange) {
   return {
     type: ChangeType.SchemaSubscriptionTypeChanged,
     criticality: {
-      level: CriticalityLevel.Breaking,
+      level:
+        args.meta.oldSubscriptionTypeName === null
+          ? CriticalityLevel.NonBreaking
+          : CriticalityLevel.Breaking,
     },
     message: buildSchemaSubscriptionTypeChangedMessage(args.meta),
     meta: args.meta,
@@ -90,11 +117,11 @@ export function schemaSubscriptionTypeChangedFromMeta(args: SchemaSubscriptionTy
 }
 
 export function schemaSubscriptionTypeChanged(
-  oldSchema: GraphQLSchema,
-  newSchema: GraphQLSchema,
+  oldSchema: GraphQLSchema | null,
+  newSchema: GraphQLSchema | null,
 ): Change<typeof ChangeType.SchemaSubscriptionTypeChanged> {
-  const oldName = (oldSchema.getSubscriptionType() || ({} as any)).name || 'unknown';
-  const newName = (newSchema.getSubscriptionType() || ({} as any)).name || 'unknown';
+  const oldName = oldSchema?.getSubscriptionType()?.name || null;
+  const newName = newSchema?.getSubscriptionType()?.name || null;
 
   return schemaSubscriptionTypeChangedFromMeta({
     type: ChangeType.SchemaSubscriptionTypeChanged,

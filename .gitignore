@@ -13,4 +13,3 @@ website/**/package-lock.json
 .vercel
 .idea/
 .next/
-.eslintcache

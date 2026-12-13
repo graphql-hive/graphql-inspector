@@ -1,8 +1,56 @@
 import { buildSchema } from 'graphql';
-import { CriticalityLevel, diff, DiffRule } from '../../src/index.js';
-import { findFirstChangeByPath } from '../../utils/testing.js';
+import { ChangeType, CriticalityLevel, diff, DiffRule } from '../../src/index.js';
+import { findChangesByPath, findFirstChangeByPath } from '../../utils/testing.js';
 
 describe('enum', () => {
+  test('added', async () => {
+    const a = buildSchema(/* GraphQL */ `
+      type Query {
+        fieldA: String
+      }
+    `);
+
+    const b = buildSchema(/* GraphQL */ `
+      type Query {
+        fieldA: String
+      }
+
+      enum enumA {
+        """
+        A is the first letter in the alphabet
+        """
+        A
+        B
+      }
+    `);
+
+    const changes = await diff(a, b);
+    expect(changes.length).toEqual(4);
+
+    {
+      const change = findFirstChangeByPath(changes, 'enumA');
+      expect(change.meta).toMatchObject({
+        addedTypeKind: 'EnumTypeDefinition',
+        addedTypeName: 'enumA',
+      });
+      expect(change.criticality.level).toEqual(CriticalityLevel.NonBreaking);
+      expect(change.criticality.reason).not.toBeDefined();
+      expect(change.message).toEqual(`Type 'enumA' was added`);
+    }
+
+    {
+      const change = findFirstChangeByPath(changes, 'enumA.A');
+      expect(change.criticality.level).toEqual(CriticalityLevel.NonBreaking);
+      expect(change.criticality.reason).not.toBeDefined();
+      expect(change.message).toEqual(`Enum value 'enumA.A' was added`);
+      expect(change.meta).toMatchObject({
+        addedEnumValueName: 'A',
+        enumName: 'enumA',
+        addedToNewType: true,
+      });
+    }
+  });
+
   test('value added', async () => {
     const a = buildSchema(/* GraphQL */ `
       type Query {
@@ -33,7 +81,12 @@ describe('enum', () => {
     expect(changes.length).toEqual(1);
     expect(change.criticality.level).toEqual(CriticalityLevel.Dangerous);
     expect(change.criticality.reason).toBeDefined();
-    expect(change.message).toEqual(`Enum value 'C' was added to enum 'enumA'`);
+    expect(change.message).toEqual(`Enum value 'enumA.C' was added`);
+    expect(change.meta).toMatchObject({
+      addedEnumValueName: 'C',
+      enumName: 'enumA',
+      addedToNewType: false,
+    });
   });
 
   test('value removed', async () => {
@@ -64,7 +117,11 @@ describe('enum', () => {
     expect(changes.length).toEqual(1);
     expect(change.criticality.level).toEqual(CriticalityLevel.Breaking);
     expect(change.criticality.reason).toBeDefined();
-    expect(change.message).toEqual(`Enum value 'B' was removed from enum 'enumA'`);
+    expect(change.message).toEqual(`Enum value 'enumA.B' was removed`);
+    expect(change.meta).toMatchObject({
+      removedEnumValueName: 'B',
+      enumName: 'enumA',
+    });
   });
 
   test('description changed', async () => {
@@ -130,9 +187,10 @@ describe('enum', () => {
     `);
 
     const changes = await diff(a, b);
-    const change = findFirstChangeByPath(changes, 'enumA.A');
+    const change = findFirstChangeByPath(changes, 'enumA.A.@deprecated');
 
-    expect(changes.length).toEqual(1);
+    // Changes include deprecated change, directive remove argument, and directive add argument.
+    expect(changes.length).toEqual(3);
     expect(change.criticality.level).toEqual(CriticalityLevel.NonBreaking);
     expect(change.message).toEqual(
       `Enum value 'enumA.A' deprecation reason changed from 'Old Reason' to 'New Reason'`,
@@ -163,11 +221,28 @@ describe('enum', () => {
     `);
 
     const changes = await diff(a, b);
-    const change = findFirstChangeByPath(changes, 'enumA.A');
+    expect(changes).toHaveLength(3);
+    const directiveChanges = findChangesByPath(changes, 'enumA.A.@deprecated');
+    expect(directiveChanges).toHaveLength(2);
 
-    expect(changes.length).toEqual(2);
-    expect(change.criticality.level).toEqual(CriticalityLevel.NonBreaking);
-    expect(change.message).toEqual(`Enum value 'enumA.A' was deprecated with reason 'New Reason'`);
+    for (const change of directiveChanges) {
+      expect(change.criticality.level).toEqual(CriticalityLevel.NonBreaking);
+      if (change.type === ChangeType.EnumValueDeprecationReasonAdded) {
+        expect(change.message).toEqual(
+          `Enum value 'enumA.A' was deprecated with reason 'New Reason'`,
+        );
+      } else if (change.type === ChangeType.DirectiveUsageEnumValueAdded) {
+        expect(change.message).toEqual(`Directive '@deprecated' was added to enum value 'enumA.A'`);
+      }
+    }
+
+    {
+      const change = findFirstChangeByPath(changes, 'enumA.A.@deprecated.reason');
+      expect(change.type).toEqual(ChangeType.DirectiveUsageArgumentAdded);
+      expect(change.message).toEqual(
+        `Argument 'reason' was added to '@deprecated' on enum value 'enumA.A'`,
+      );
+    }
   });
 
   test('deprecation reason removed', async () => {
@@ -228,7 +303,7 @@ describe('enum', () => {
 
     expect(changes.length).toEqual(1);
     expect(change.criticality.level).toEqual(CriticalityLevel.Breaking);
-    expect(change.message).toEqual(`Enum value 'A' (deprecated) was removed from enum 'enumA'`);
+    expect(change.message).toEqual(`Enum value 'enumA.A' (deprecated) was removed`);
 
     // suppressRemovalOfDeprecatedField rule should make it only Dangerous
 
@@ -237,9 +312,7 @@ describe('enum', () => {
 
     expect(changesWithRule.length).toEqual(1);
     expect(changeWithRule.criticality.level).toEqual(CriticalityLevel.Dangerous);
-    expect(changeWithRule.message).toEqual(
-      "Enum value 'A' (deprecated) was removed from enum 'enumA'",
-    );
+    expect(changeWithRule.message).toEqual("Enum value 'enumA.A' (deprecated) was removed");
   });
 
   test('value added should be Breaking when dangerousBreaking rule is used', async () => {
@@ -272,6 +345,106 @@ describe('enum', () => {
     expect(changes.length).toEqual(1);
     expect(change.criticality.level).toEqual(CriticalityLevel.Breaking);
     expect(change.criticality.reason).toBeDefined();
-    expect(change.message).toEqual(`Enum value 'C' was added to enum 'enumA'`);
+    expect(change.message).toEqual(`Enum value 'enumA.C' was added`);
+  });
+
+  describe('string escaping', () => {
+    test('deprecation reason changed with escaped single quotes', async () => {
+      const a = buildSchema(/* GraphQL */ `
+        type Query {
+          fieldA: String
+        }
+
+        enum enumA {
+          A @deprecated(reason: "It's old")
+          B
+        }
+      `);
+
+      const b = buildSchema(/* GraphQL */ `
+        type Query {
+          fieldA: String
+        }
+
+        enum enumA {
+          A @deprecated(reason: "It's new")
+          B
+        }
+      `);
+
+      const changes = await diff(a, b);
+      expect(changes.length).toEqual(3);
+      const change = findFirstChangeByPath(changes, 'enumA.A.@deprecated');
+      expect(change.criticality.level).toEqual(CriticalityLevel.NonBreaking);
+      expect(change.message).toEqual(
+        `Enum value 'enumA.A' deprecation reason changed from 'It\\'s old' to 'It\\'s new'`,
+      );
+    });
+
+    test('deprecation reason added with escaped single quotes', async () => {
+      const a = buildSchema(/* GraphQL */ `
+        type Query {
+          fieldA: String
+        }
+
+        enum enumA {
+          A
+          B
+        }
+      `);
+
+      const b = buildSchema(/* GraphQL */ `
+        type Query {
+          fieldA: String
+        }
+
+        enum enumA {
+          A @deprecated(reason: "Don't use this")
+          B
+        }
+      `);
+
+      const changes = await diff(a, b);
+      const change = findFirstChangeByPath(changes, 'enumA.A.@deprecated');
+
+      expect(changes.length).toEqual(3);
+      expect(change.criticality.level).toEqual(CriticalityLevel.NonBreaking);
+      expect(change.message).toEqual(
+        `Enum value 'enumA.A' was deprecated with reason 'Don\\'t use this'`,
+      );
+    });
+
+    test('deprecation reason without single quotes is unchanged', async () => {
+      const a = buildSchema(/* GraphQL */ `
+        type Query {
+          fieldA: String
+        }
+
+        enum enumA {
+          A @deprecated(reason: "Old Reason")
+          B
+        }
+      `);
+
+      const b = buildSchema(/* GraphQL */ `
+        type Query {
+          fieldA: String
+        }
+
+        enum enumA {
+          A @deprecated(reason: "New Reason")
+          B
+        }
+      `);
+
+      const changes = await diff(a, b);
+      const change = findFirstChangeByPath(changes, 'enumA.A.@deprecated');
+
+      expect(changes.length).toEqual(3);
+      expect(change.criticality.level).toEqual(CriticalityLevel.NonBreaking);
+      expect(change.message).toEqual(
+        `Enum value 'enumA.A' deprecation reason changed from 'Old Reason' to 'New Reason'`,
+      );
+    });
   });
 });

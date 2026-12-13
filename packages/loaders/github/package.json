@@ -1,11 +1,11 @@
 {
   "name": "@graphql-inspector/github-loader",
-  "version": "5.0.1",
+  "version": "7.0.0",
   "type": "module",
   "description": "Load GraphQL Schema and Documents from GitHub repository",
   "repository": {
     "type": "git",
-    "url": "graphql-hive/graphql-inspector",
+    "url": "https://github.com/graphql-hive/graphql-inspector",
     "directory": "packages/plugins/loaders/github"
   },
   "author": {
@@ -15,7 +15,7 @@
   },
   "license": "MIT",
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=22.18.0"
   },
   "main": "dist/cjs/index.js",
   "module": "dist/esm/index.js",
@@ -61,16 +61,16 @@
     "prepack": "bob prepack"
   },
   "peerDependencies": {
-    "graphql": "^14.0.0 || ^15.0.0 || ^16.0.0"
+    "graphql": "^16.0.0 || ^17.0.0"
   },
   "dependencies": {
-    "@graphql-tools/github-loader": "8.0.19",
-    "tslib": "2.6.2"
+    "@graphql-tools/github-loader": "^10.0.11",
+    "tslib": "~2.6.2"
   },
   "devDependencies": {
-    "@babel/core": "7.26.10",
-    "@types/node": "20.14.15",
-    "graphql": "16.9.0"
+    "@babel/core": "7.29.17",
+    "@types/node": "22.20.7",
+    "graphql": "17.0.2"
   },
   "publishConfig": {
     "directory": "dist",
