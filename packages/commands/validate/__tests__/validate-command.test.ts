@@ -12,6 +12,7 @@ const schema = buildSchema(/* GraphQL */ `
     title: String
     createdAt: String
     modifiedAt: String
+    deprecatedTitle: String @deprecated(reason: "Will be deleted")
   }
 
   type Query {
@@ -58,6 +59,16 @@ const validate = createCommand({
             }
           `),
           location: 'valid-document.graphql',
+        },
+        {
+          document: parse(/* GraphQL */ `
+            query post {
+              post {
+                deprecatedTitle
+              }
+            }
+          `),
+          location: 'with-deprecated-only.graphql',
         },
       ];
     },
@@ -114,5 +125,23 @@ describe('validate', () => {
     await mockCommand(validate, 'validate "*.graphql" schema.graphql --silent');
 
     expect(spyReporter).not.toHaveBeenCalledNormalized('document.graphql:');
+  });
+
+  test('should log deprecation when file has only deprecation', async () => {
+    await mockCommand(validate, 'validate "*.graphql" schema.graphql');
+
+    expect(spyReporter).toHaveBeenCalledNormalized('in with-deprecated-only.graphql');
+    expect(spyReporter).toHaveBeenCalledNormalized(
+      'The field Post.deprecatedTitle is deprecated. Will be deleted',
+    );
+  });
+
+  test('should not log deprecation header for file with only errors', async () => {
+    await mockCommand(validate, 'validate "*.graphql" schema.graphql');
+
+    const documentHeaders = spyReporter.mock.calls.filter(([message]) =>
+      String(message).includes('in document.graphql:'),
+    );
+    expect(documentHeaders).toHaveLength(1);
   });
 });
