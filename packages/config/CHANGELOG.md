@@ -1,5 +1,13 @@
 # @graphql-inspector/config
 
+## 6.0.1
+
+### Patch Changes
+
+- [`9e5daba`](https://github.com/graphql-hive/graphql-inspector/commit/9e5dabac68b0b3a8a3d24ae5b3837abfee9a2332)
+  Thanks [@eddeee888](https://github.com/eddeee888)! - Add `audit` to `availableCommands` so the
+  `@graphql-inspector/ci` binary registers `@graphql-inspector/audit-command` when it is installed.
+
 ## 6.0.0
 
 ### Major Changes

@@ -1,5 +1,15 @@
 # @graphql-inspector/validate-command
 
+## 7.0.1
+
+### Patch Changes
+
+- [#3038](https://github.com/graphql-hive/graphql-inspector/pull/3038)
+  [`e1b8e9b`](https://github.com/graphql-hive/graphql-inspector/commit/e1b8e9bd15fefea5cc0c46053571754ea1d6ced1)
+  Thanks [@eddeee888](https://github.com/eddeee888)! - The `validate` command now lists documents
+  that use deprecated fields but have no errors. Previously it printed
+  `Detected 1 document with deprecated fields:` without the file name or the deprecation warning.
+
 ## 7.0.0
 
 ### Major Changes
