@@ -189,12 +189,12 @@ export function coverage(schema: GraphQLSchema, sources: Source[]): SchemaCovera
         return;
       }
 
-      const inputTypeCoverage = coverage.inputTypes[parent.name];
-      const inputFieldCoverage = inputTypeCoverage.children[node.name.value];
-
-      if (!inputFieldCoverage) {
+      if (!parent.getFields()[node.name.value]) {
         return;
       }
+
+      const inputTypeCoverage = coverage.inputTypes[parent.name];
+      const inputFieldCoverage = inputTypeCoverage.children[node.name.value];
 
       inputTypeCoverage.hits++;
       inputFieldCoverage.hits++;

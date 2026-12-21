@@ -277,6 +277,15 @@ describe('coverage', () => {
       expect(results.stats.numInputFieldsCovered).toEqual(1);
     });
 
+    test('ignores unknown input fields named after Object.prototype keys', () => {
+      expect(() =>
+        coverage(inputSchema, [new Source('{ search(filter: { toString: "a" }) }')]),
+      ).not.toThrow();
+      expect(() =>
+        coverage(inputSchema, [new Source('{ search(filter: { __proto__: "a" }) }')]),
+      ).not.toThrow();
+    });
+
     test('counts nested input objects', () => {
       const results = coverage(inputSchema, [
         new Source('{ search(filter: { term: "a", range: { from: 1 } }) }'),
