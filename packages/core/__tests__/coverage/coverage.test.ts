@@ -226,4 +226,109 @@ describe('coverage', () => {
     expect(() => coverage(typeSchema, [source])).not.toThrowError();
     expect(coverage(typeSchema, [source]).types.Query.children.a.hits).toEqual(1);
   });
+
+  describe('input types', () => {
+    const inputSchema = buildSchema(/* GraphQL */ `
+      input SearchFilter {
+        term: String
+        archived: Boolean
+        range: DateRange
+      }
+
+      input DateRange {
+        from: Int
+        to: Int
+      }
+
+      type Query {
+        search(filter: SearchFilter): Int
+        searchMany(filters: [SearchFilter!]): Int
+      }
+    `);
+
+    test('counts input fields written as literal arguments', () => {
+      const issueSchema = buildSchema(/* GraphQL */ `
+        input SearchFilter {
+          term: String
+          archived: Boolean
+        }
+
+        type Query {
+          search(filter: SearchFilter): Int
+        }
+      `);
+
+      const results = coverage(issueSchema, [
+        new Source('{ search(filter: { term: "hello" }) }', 'search.graphql'),
+      ]);
+
+      expect(results.inputTypes.SearchFilter.hits).toEqual(1);
+      expect(results.inputTypes.SearchFilter.children.term.hits).toEqual(1);
+      expect(
+        results.inputTypes.SearchFilter.children.term.locations['search.graphql'],
+      ).toHaveLength(1);
+      expect(results.inputTypes.SearchFilter.children.archived.hits).toEqual(0);
+      expect(results.inputTypes.SearchFilter.fieldsCount).toEqual(2);
+      expect(results.inputTypes.SearchFilter.fieldsCountCovered).toEqual(1);
+      expect(results.stats.numInputTypes).toEqual(1);
+      expect(results.stats.numInputTypesCovered).toEqual(1);
+      expect(results.stats.numInputTypesCoveredFully).toEqual(0);
+      expect(results.stats.numInputFields).toEqual(2);
+      expect(results.stats.numInputFieldsCovered).toEqual(1);
+    });
+
+    test('ignores unknown input fields named after Object.prototype keys', () => {
+      expect(() =>
+        coverage(inputSchema, [new Source('{ search(filter: { toString: "a" }) }')]),
+      ).not.toThrow();
+      expect(() =>
+        coverage(inputSchema, [new Source('{ search(filter: { __proto__: "a" }) }')]),
+      ).not.toThrow();
+    });
+
+    test('counts nested input objects', () => {
+      const results = coverage(inputSchema, [
+        new Source('{ search(filter: { term: "a", range: { from: 1 } }) }'),
+      ]);
+
+      expect(results.inputTypes.SearchFilter.children.term.hits).toEqual(1);
+      expect(results.inputTypes.SearchFilter.children.range.hits).toEqual(1);
+      expect(results.inputTypes.SearchFilter.children.archived.hits).toEqual(0);
+      expect(results.inputTypes.DateRange.children.from.hits).toEqual(1);
+      expect(results.inputTypes.DateRange.children.to.hits).toEqual(0);
+    });
+
+    test('counts each object in a list of input objects', () => {
+      const results = coverage(inputSchema, [
+        new Source('{ searchMany(filters: [{ term: "a" }, { term: "b", archived: true }]) }'),
+      ]);
+
+      expect(results.inputTypes.SearchFilter.hits).toEqual(3);
+      expect(results.inputTypes.SearchFilter.children.term.hits).toEqual(2);
+      expect(results.inputTypes.SearchFilter.children.archived.hits).toEqual(1);
+      expect(results.inputTypes.SearchFilter.children.range.hits).toEqual(0);
+    });
+
+    test('counts input fields in variable default values', () => {
+      const results = coverage(inputSchema, [
+        new Source(
+          'query ($filter: SearchFilter = { archived: false }) { search(filter: $filter) }',
+        ),
+      ]);
+
+      expect(results.inputTypes.SearchFilter.children.archived.hits).toEqual(1);
+      expect(results.inputTypes.SearchFilter.children.term.hits).toEqual(0);
+    });
+
+    test('does not count input fields passed through variables', () => {
+      const results = coverage(inputSchema, [
+        new Source('query ($filter: SearchFilter) { search(filter: $filter) }'),
+      ]);
+
+      expect(results.types.Query.children.search.children.filter.hits).toEqual(1);
+      expect(results.inputTypes.SearchFilter.hits).toEqual(0);
+      expect(results.inputTypes.SearchFilter.fieldsCountCovered).toEqual(0);
+      expect(results.stats.numInputFieldsCovered).toEqual(0);
+    });
+  });
 });
