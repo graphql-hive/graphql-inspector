@@ -1,9 +1,12 @@
 import {
   ASTVisitor,
   FieldNode,
+  getNamedType,
   GraphQLError,
+  GraphQLInputObjectType,
   GraphQLNamedType,
   GraphQLSchema,
+  isInputObjectType,
   isInterfaceType,
   isObjectType,
   Source,
@@ -50,10 +53,34 @@ export interface TypeCoverage {
   };
 }
 
+export interface InputFieldCoverage {
+  hits: number;
+  locations: {
+    [name: string]: Array<Location>;
+  };
+}
+
+/**
+ * Hits count input object fields written as literal values in documents
+ * (arguments and variable default values). Fields passed through variables are not counted.
+ */
+export interface InputTypeCoverage {
+  hits: number;
+  fieldsCount: number;
+  fieldsCountCovered: number;
+  type: GraphQLInputObjectType;
+  children: {
+    [name: string]: InputFieldCoverage;
+  };
+}
+
 export interface SchemaCoverage {
   sources: Source[];
   types: {
     [typename: string]: TypeCoverage;
+  };
+  inputTypes: {
+    [typename: string]: InputTypeCoverage;
   };
   stats: {
     numTypes: number;
@@ -68,6 +95,12 @@ export interface SchemaCoverage {
     numCoveredSubscriptions: number;
     numFieldsCovered: number;
     numFiledsCovered: number; // @deprecated will be removed in next major version
+    // Input stats count input object fields written as literal values only
+    numInputTypes: number;
+    numInputTypesCovered: number;
+    numInputTypesCoveredFully: number;
+    numInputFields: number;
+    numInputFieldsCovered: number;
   };
 }
 
@@ -80,6 +113,7 @@ export function coverage(schema: GraphQLSchema, sources: Source[]): SchemaCovera
   const coverage: SchemaCoverage = {
     sources,
     types: {},
+    inputTypes: {},
     stats: {
       numTypes: 0,
       numTypesCoveredFully: 0,
@@ -93,6 +127,11 @@ export function coverage(schema: GraphQLSchema, sources: Source[]): SchemaCovera
       numCoveredMutations: 0,
       numSubscriptions: 0,
       numCoveredSubscriptions: 0,
+      numInputTypes: 0,
+      numInputTypesCovered: 0,
+      numInputTypesCoveredFully: 0,
+      numInputFields: 0,
+      numInputFieldsCovered: 0,
     },
   };
   const typeMap = schema.getTypeMap();
@@ -138,6 +177,35 @@ export function coverage(schema: GraphQLSchema, sources: Source[]): SchemaCovera
         }
       }
     },
+    // TypeInfo tracks input types through literal values, so the parent input type is found for:
+    // - argument: `search(filter: { term: "a" })` → SearchFilter.term
+    // - nested object: `{ range: { from: 1 } }` → Range.from
+    // - list of objects: `[{ term: "a" }]` → SearchFilter.term
+    // - variable default value: `($filter: SearchFilter = { term: "a" })` → SearchFilter.term
+    ObjectField(node): void {
+      const parent = getNamedType(typeInfo.getParentInputType());
+
+      if (!isInputObjectType(parent)) {
+        return;
+      }
+
+      const inputTypeCoverage = coverage.inputTypes[parent.name];
+      const inputFieldCoverage = inputTypeCoverage.children[node.name.value];
+
+      if (!inputFieldCoverage) {
+        return;
+      }
+
+      inputTypeCoverage.hits++;
+      inputFieldCoverage.hits++;
+
+      if (node.loc) {
+        inputFieldCoverage.locations[source.name] = [
+          node.loc,
+          ...(inputFieldCoverage.locations[source.name] || []),
+        ];
+      }
+    },
   });
 
   for (const typename in typeMap) {
@@ -177,6 +245,25 @@ export function coverage(schema: GraphQLSchema, sources: Source[]): SchemaCovera
         }
 
         coverage.types[type.name] = typeCoverage;
+      }
+
+      if (isInputObjectType(type)) {
+        const inputTypeCoverage: InputTypeCoverage = {
+          hits: 0,
+          fieldsCount: 0,
+          fieldsCountCovered: 0,
+          type,
+          children: {},
+        };
+
+        for (const fieldname in type.getFields()) {
+          inputTypeCoverage.children[fieldname] = {
+            hits: 0,
+            locations: {},
+          };
+        }
+
+        coverage.inputTypes[type.name] = inputTypeCoverage;
       }
     }
   }
@@ -220,6 +307,24 @@ export function coverage(schema: GraphQLSchema, sources: Source[]): SchemaCovera
     coverage.stats.numFieldsCovered += me.fieldsCountCovered;
     coverage.stats.numFiledsCovered = coverage.stats.numFieldsCovered;
   }
+
+  for (const inputTypeCoverage of Object.values(coverage.inputTypes)) {
+    const inputFields = Object.values(inputTypeCoverage.children);
+
+    inputTypeCoverage.fieldsCount = inputFields.length;
+    inputTypeCoverage.fieldsCountCovered = inputFields.filter(field => field.hits > 0).length;
+
+    coverage.stats.numInputTypes++;
+    if (inputTypeCoverage.fieldsCountCovered > 0) {
+      coverage.stats.numInputTypesCovered++;
+    }
+    if (inputTypeCoverage.fieldsCount === inputTypeCoverage.fieldsCountCovered) {
+      coverage.stats.numInputTypesCoveredFully++;
+    }
+    coverage.stats.numInputFields += inputTypeCoverage.fieldsCount;
+    coverage.stats.numInputFieldsCovered += inputTypeCoverage.fieldsCountCovered;
+  }
+
   return coverage;
 }
 
