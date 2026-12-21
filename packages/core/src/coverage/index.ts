@@ -3,7 +3,6 @@ import {
   FieldNode,
   getNamedType,
   GraphQLError,
-  GraphQLInputObjectType,
   GraphQLNamedType,
   GraphQLSchema,
   isInputObjectType,
@@ -13,6 +12,7 @@ import {
   TypeInfo,
   visit,
   visitWithTypeInfo,
+  type GraphQLInputObjectType,
 } from 'graphql';
 import { readDocument } from '../ast/document.js';
 import { isForIntrospection, isPrimitive } from '../utils/graphql.js';
