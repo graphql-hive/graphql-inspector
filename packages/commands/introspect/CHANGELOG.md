@@ -1,5 +1,149 @@
 # @graphql-inspector/introspect-command
 
+## 7.0.0
+
+### Major Changes
+
+- [#3024](https://github.com/graphql-hive/graphql-inspector/pull/3024)
+  [`0df276c`](https://github.com/graphql-hive/graphql-inspector/commit/0df276ce544dc20a001aa80809d0735d9e91756a)
+  Thanks [@n1ru4l](https://github.com/n1ru4l)! - **BREAKING:** Update `@graphql-tools/*`
+  dependencies to their latest majors: `@graphql-tools/load@9`, `@graphql-tools/url-loader@10`,
+  `@graphql-tools/github-loader@10`, `@graphql-tools/{code,graphql,json}-file-loader@9`,
+  `@graphql-tools/git-loader@9` and `@graphql-tools/utils@13`. Update `graphql-yoga` (used by
+  `serve`) to v6.
+
+  **BREAKING:** These upstream releases require Node.js `>=22.18.0`, so `engines.node` is now
+  `>=22.18.0` for all packages (it previously still stated `>=18.0.0`, although Node.js 20 support
+  was already dropped).
+
+### Patch Changes
+
+- Updated dependencies
+  [[`0df276c`](https://github.com/graphql-hive/graphql-inspector/commit/0df276ce544dc20a001aa80809d0735d9e91756a),
+  [`b466a9a`](https://github.com/graphql-hive/graphql-inspector/commit/b466a9af5e621b5e2baf4b1bc7d548f035d73464)]:
+  - @graphql-inspector/commands@8.0.0
+  - @graphql-inspector/core@9.0.0
+  - @graphql-inspector/logger@7.0.0
+
+## 6.0.11
+
+### Patch Changes
+
+- Updated dependencies
+  [[`7f2f4d7`](https://github.com/graphql-hive/graphql-inspector/commit/7f2f4d7c8700e411e7fe6b460762ca9e635c75c0)]:
+  - @graphql-inspector/core@8.2.0
+
+## 6.0.10
+
+### Patch Changes
+
+- Updated dependencies
+  [[`3e5344e`](https://github.com/graphql-hive/graphql-inspector/commit/3e5344ec57b30a656c3ef31b4017a41556cb1ec6),
+  [`1b386ed`](https://github.com/graphql-hive/graphql-inspector/commit/1b386ed18e58c8d40ca236c5d57adc421e4e0c45)]:
+  - @graphql-inspector/core@8.1.5
+
+## 6.0.9
+
+### Patch Changes
+
+- Updated dependencies
+  [[`877ad2b`](https://github.com/graphql-hive/graphql-inspector/commit/877ad2baaf7604ac33f15b8f234b90e8e479684e)]:
+  - @graphql-inspector/core@8.1.4
+
+## 6.0.8
+
+### Patch Changes
+
+- Updated dependencies
+  [[`2820dd8`](https://github.com/graphql-hive/graphql-inspector/commit/2820dd8b9bd28c9680737d442831f991ffe80320)]:
+  - @graphql-inspector/core@8.1.3
+
+## 6.0.7
+
+### Patch Changes
+
+- Updated dependencies
+  [[`a24f2d2`](https://github.com/graphql-hive/graphql-inspector/commit/a24f2d21d5ab4cf553f1d728ef98644c59fa3e1c)]:
+  - @graphql-inspector/core@8.1.2
+
+## 6.0.6
+
+### Patch Changes
+
+- Updated dependencies
+  [[`ab6b90d`](https://github.com/graphql-hive/graphql-inspector/commit/ab6b90d7f2d9de07a0160106f09ea8ff4c14003f),
+  [`c5dbf87`](https://github.com/graphql-hive/graphql-inspector/commit/c5dbf879e9fef48bc093aea0d9f3ab4cdecebea7),
+  [`9c84845`](https://github.com/graphql-hive/graphql-inspector/commit/9c848454b997c23c98286483167383879558d24e)]:
+  - @graphql-inspector/core@8.1.1
+
+## 6.0.5
+
+### Patch Changes
+
+- Updated dependencies
+  [[`6a147fc`](https://github.com/graphql-hive/graphql-inspector/commit/6a147fcb9670e4805544e78059bacf1f7678b798)]:
+  - @graphql-inspector/core@8.1.0
+
+## 6.0.4
+
+### Patch Changes
+
+- Updated dependencies
+  [[`70745e6`](https://github.com/graphql-hive/graphql-inspector/commit/70745e66e20a3b741cb75e1143d3a9afb1dfd7a5)]:
+  - @graphql-inspector/core@8.0.3
+
+## 6.0.3
+
+### Patch Changes
+
+- Updated dependencies
+  [[`a6f36e3`](https://github.com/graphql-hive/graphql-inspector/commit/a6f36e3e241eb73d69a983cdcafb24815d4febc9)]:
+  - @graphql-inspector/core@8.0.2
+
+## 6.0.2
+
+### Patch Changes
+
+- Updated dependencies
+  [[`bc73368`](https://github.com/graphql-hive/graphql-inspector/commit/bc733682dc1e56df7cc8585e72f87790a4e2c145)]:
+  - @graphql-inspector/commands@7.0.1
+
+## 6.0.1
+
+### Patch Changes
+
+- Updated dependencies
+  [[`1912c6b`](https://github.com/graphql-hive/graphql-inspector/commit/1912c6bac69f7e4df9b908b3abef23736f9f5038)]:
+  - @graphql-inspector/core@8.0.1
+
+## 6.0.0
+
+### Major Changes
+
+- [#2965](https://github.com/graphql-hive/graphql-inspector/pull/2965)
+  [`f640d71`](https://github.com/graphql-hive/graphql-inspector/commit/f640d7126c7862b7ceeb88de6c17d8dd9df19397)
+  Thanks [@n1ru4l](https://github.com/n1ru4l)! - Add support for `graphql-js@17`.
+
+  **BREAKING** Drop support for Node.js 20
+
+  **BREAKING** Drop support for GraphQL 14 and 15
+
+### Patch Changes
+
+- Updated dependencies
+  [[`f640d71`](https://github.com/graphql-hive/graphql-inspector/commit/f640d7126c7862b7ceeb88de6c17d8dd9df19397)]:
+  - @graphql-inspector/commands@7.0.0
+  - @graphql-inspector/logger@6.0.0
+  - @graphql-inspector/core@8.0.0
+
+## 5.0.20
+
+### Patch Changes
+
+- Updated dependencies
+  [[`3b341d4`](https://github.com/graphql-hive/graphql-inspector/commit/3b341d44a4eb676919b3932ebeec1057aa09d633)]:
+  - @graphql-inspector/core@7.1.3
+
 ## 5.0.19
 
 ### Patch Changes

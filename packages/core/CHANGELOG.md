@@ -1,5 +1,253 @@
 # @graphql-inspector/core
 
+## 9.1.0
+
+### Minor Changes
+
+- [#2951](https://github.com/graphql-hive/graphql-inspector/pull/2951)
+  [`bba1962`](https://github.com/graphql-hive/graphql-inspector/commit/bba196234306c3cebc0c1094b5cd1f80d4526e6c)
+  Thanks [@amritatwal](https://github.com/amritatwal)! - `diff` now reports deprecation changes on
+  field arguments and input fields, the same way it already does for object and interface fields.
+  There are ten new change types, all `NON_BREAKING`:
+
+  - `FIELD_ARGUMENT_DEPRECATION_ADDED` and `INPUT_FIELD_DEPRECATION_ADDED`
+  - `FIELD_ARGUMENT_DEPRECATION_REMOVED` and `INPUT_FIELD_DEPRECATION_REMOVED`
+  - `FIELD_ARGUMENT_DEPRECATION_REASON_ADDED` and `INPUT_FIELD_DEPRECATION_REASON_ADDED`
+  - `FIELD_ARGUMENT_DEPRECATION_REASON_CHANGED` and `INPUT_FIELD_DEPRECATION_REASON_CHANGED`
+  - `FIELD_ARGUMENT_DEPRECATION_REASON_REMOVED` and `INPUT_FIELD_DEPRECATION_REASON_REMOVED`
+
+  Each one has a matching `*FromMeta` builder and `*Change` type exported from
+  `@graphql-inspector/core`. Because they are read from `deprecationReason`, they are also reported
+  when a schema has no AST, for example one built from an introspection result that includes
+  deprecated input values.
+
+  With the `simplifyChanges` rule, each of these edits is now reported only as one of the new
+  changes. The `DIRECTIVE_USAGE_*` changes for that `@deprecated` usage, which is how these edits
+  were reported before, are dropped. Anyone matching on those change types to find argument or input
+  field deprecations should match the new ones instead. Without the rule, both are reported.
+
+  `@graphql-inspector/compare-changes` can compare the new change types.
+
+  `@graphql-inspector/patch` applies the new change types, so a diff that went through
+  `simplifyChanges` or that compared schemas without an AST can be patched. When a diff carries both
+  the deprecation change and the `DIRECTIVE_USAGE_*` changes for the same edit, the second one finds
+  the schema already patched and is reported to `onError` as a no-op, which the built-in error
+  handlers ignore. For the same reason, `DIRECTIVE_USAGE_ARGUMENT_ADDED` for an argument that
+  already has that exact value is now a no-op instead of a value mismatch.
+
+- [#3036](https://github.com/graphql-hive/graphql-inspector/pull/3036)
+  [`bf894a1`](https://github.com/graphql-hive/graphql-inspector/commit/bf894a176ba67556d2d7dc8a36a3e4c4aa726ae2)
+  Thanks [@jdolle](https://github.com/jdolle)! - `FIELD_ARGUMENT_TYPE_CHANGED` and
+  `INPUT_FIELD_TYPE_CHANGED` now include the new argument's or input field's default value in their
+  `meta`, as `newDefaultValue`. This is a new optional key, so the structure of the `meta` payload
+  changes. It is stringified the same way as the default values in `FIELD_ARGUMENT_DEFAULT_CHANGED`
+  and `INPUT_FIELD_DEFAULT_VALUE_CHANGED`, and it is present only when the new argument or input
+  field has a default value.
+
+  This tells you whether a change from `String` to `String!` breaks operations that leave the value
+  out. With a default value, those operations keep working and only operations that pass `null`
+  fail. The criticality is unchanged: both changes are still `BREAKING`.
+
+  The `meta` of type changes without a default value is unchanged. If you hash, store or compare
+  `meta`, type changes on an argument or input field that has a default value now produce a
+  different `meta` than before.
+
+## 9.0.0
+
+### Major Changes
+
+- [#3024](https://github.com/graphql-hive/graphql-inspector/pull/3024)
+  [`0df276c`](https://github.com/graphql-hive/graphql-inspector/commit/0df276ce544dc20a001aa80809d0735d9e91756a)
+  Thanks [@n1ru4l](https://github.com/n1ru4l)! - **BREAKING:** Update `@graphql-tools/*`
+  dependencies to their latest majors: `@graphql-tools/load@9`, `@graphql-tools/url-loader@10`,
+  `@graphql-tools/github-loader@10`, `@graphql-tools/{code,graphql,json}-file-loader@9`,
+  `@graphql-tools/git-loader@9` and `@graphql-tools/utils@13`. Update `graphql-yoga` (used by
+  `serve`) to v6.
+
+  **BREAKING:** These upstream releases require Node.js `>=22.18.0`, so `engines.node` is now
+  `>=22.18.0` for all packages (it previously still stated `>=18.0.0`, although Node.js 20 support
+  was already dropped).
+
+### Patch Changes
+
+- [#3018](https://github.com/graphql-hive/graphql-inspector/pull/3018)
+  [`b466a9a`](https://github.com/graphql-hive/graphql-inspector/commit/b466a9af5e621b5e2baf4b1bc7d548f035d73464)
+  Thanks [@jdolle](https://github.com/jdolle)! - The `ignoreDescriptionChanges` rule now also
+  ignores descriptions that are added to or removed from a type (`TYPE_DESCRIPTION_ADDED` and
+  `TYPE_DESCRIPTION_REMOVED`). Previously only `TYPE_DESCRIPTION_CHANGED` was ignored, so adding or
+  removing a type description was still reported.
+
+## 8.2.0
+
+### Minor Changes
+
+- [#3016](https://github.com/graphql-hive/graphql-inspector/pull/3016)
+  [`7f2f4d7`](https://github.com/graphql-hive/graphql-inspector/commit/7f2f4d7c8700e411e7fe6b460762ca9e635c75c0)
+  Thanks [@eddeee888](https://github.com/eddeee888)! - Change messages now name schema elements with
+  GraphQL schema coordinates, for example `Object field 'Product.name' was added` or
+  `Directive '@feature' was added`. Directive usage argument messages also name where the directive
+  is applied, for example `Argument 'name' was added to '@tag' on field 'Query.a'`. The wording of
+  most messages changed, so anyone matching on message text should update their patterns.
+
+## 8.1.5
+
+### Patch Changes
+
+- [#2999](https://github.com/graphql-hive/graphql-inspector/pull/2999)
+  [`3e5344e`](https://github.com/graphql-hive/graphql-inspector/commit/3e5344ec57b30a656c3ef31b4017a41556cb1ec6)
+  Thanks [@eddeee888](https://github.com/eddeee888)! - `DIRECTIVE_ARGUMENT_ADDED` now takes the
+  argument's default value into account, the same way `FIELD_ARGUMENT_ADDED` does. Adding an
+  argument with a default value to an existing directive is reported as `DANGEROUS` instead of
+  `BREAKING` (non-null) or `NON_BREAKING` (nullable). Adding a non-null argument without a default
+  value is still `BREAKING`.
+
+- [#3012](https://github.com/graphql-hive/graphql-inspector/pull/3012)
+  [`1b386ed`](https://github.com/graphql-hive/graphql-inspector/commit/1b386ed18e58c8d40ca236c5d57adc421e4e0c45)
+  Thanks [@eddeee888](https://github.com/eddeee888)! - Fix `coverage()` root operation stats so each
+  root field is counted once and custom root type names are supported.
+
+## 8.1.4
+
+### Patch Changes
+
+- [#3003](https://github.com/graphql-hive/graphql-inspector/pull/3003)
+  [`877ad2b`](https://github.com/graphql-hive/graphql-inspector/commit/877ad2baaf7604ac33f15b8f234b90e8e479684e)
+  Thanks [@n1ru4l](https://github.com/n1ru4l)! - Report `FIELD_ARGUMENT_DEFAULT_CHANGED` (and the
+  directive/input field equivalents) when a nested input field default changes on GraphQL 17,
+  matching GraphQL 16 behavior.
+
+## 8.1.3
+
+### Patch Changes
+
+- [#3006](https://github.com/graphql-hive/graphql-inspector/pull/3006)
+  [`2820dd8`](https://github.com/graphql-hive/graphql-inspector/commit/2820dd8b9bd28c9680737d442831f991ffe80320)
+  Thanks [@n1ru4l](https://github.com/n1ru4l)! - Speed up `diff` with the `simplifyChanges` rule for
+  large schema additions. The changes nested under an added type or directive (its fields,
+  arguments, directive usages, ...) are no longer computed, since `simplifyChanges` removes them
+  anyway. The result is unchanged, but rules that run before `simplifyChanges` no longer receive
+  these nested changes.
+
+## 8.1.2
+
+### Patch Changes
+
+- [#3004](https://github.com/graphql-hive/graphql-inspector/pull/3004)
+  [`a24f2d2`](https://github.com/graphql-hive/graphql-inspector/commit/a24f2d21d5ab4cf553f1d728ef98644c59fa3e1c)
+  Thanks [@n1ru4l](https://github.com/n1ru4l)! - Speed up the `simplifyChanges` diff rule for large
+  additions, such as a new type with many fields.
+
+## 8.1.1
+
+### Patch Changes
+
+- [#2998](https://github.com/graphql-hive/graphql-inspector/pull/2998)
+  [`ab6b90d`](https://github.com/graphql-hive/graphql-inspector/commit/ab6b90d7f2d9de07a0160106f09ea8ff4c14003f)
+  Thanks [@eddeee888](https://github.com/eddeee888)! - `coverage()` no longer throws when a document
+  selects the `__type` introspection field. All `__`-prefixed meta-fields (`__typename`, `__schema`,
+  `__type`) are skipped.
+
+- [#3001](https://github.com/graphql-hive/graphql-inspector/pull/3001)
+  [`c5dbf87`](https://github.com/graphql-hive/graphql-inspector/commit/c5dbf879e9fef48bc093aea0d9f3ab4cdecebea7)
+  Thanks [@n1ru4l](https://github.com/n1ru4l)! - Improve `diff()` performance on schemas with many
+  directive usages (e.g. federation supergraphs). Directive argument values are now compared
+  structurally instead of printing both AST values to strings.
+
+- [#3002](https://github.com/graphql-hive/graphql-inspector/pull/3002)
+  [`9c84845`](https://github.com/graphql-hive/graphql-inspector/commit/9c848454b997c23c98286483167383879558d24e)
+  Thanks [@n1ru4l](https://github.com/n1ru4l)! - Speed up `diff()` for large schemas where most of
+  the schema is unchanged (e.g. federation supergraphs). Unchanged fields are now skipped with a
+  single cheap check, and unchanged directive usages, lists, type references and scalar/enum default
+  values are detected without allocating intermediate maps, strings or coerced values.
+
+## 8.1.0
+
+### Minor Changes
+
+- [#2987](https://github.com/graphql-hive/graphql-inspector/pull/2987)
+  [`6a147fc`](https://github.com/graphql-hive/graphql-inspector/commit/6a147fcb9670e4805544e78059bacf1f7678b798)
+  Thanks [@eddeee888](https://github.com/eddeee888)! - `diff` no longer reports directive usages,
+  such as `@deprecated`, as added or removed when one of the two schemas has no AST (for example, it
+  was built from introspection). Those comparisons are skipped for the whole diff. When exactly one
+  schema has an AST, the new optional `onWarning` option is called once with `{ message }`, which
+  the CLI and GitHub Action print as a warning.
+
+## 8.0.3
+
+### Patch Changes
+
+- [#2991](https://github.com/graphql-hive/graphql-inspector/pull/2991)
+  [`70745e6`](https://github.com/graphql-hive/graphql-inspector/commit/70745e66e20a3b741cb75e1143d3a9afb1dfd7a5)
+  Thanks [@jdolle](https://github.com/jdolle)! - `FIELD_ARGUMENT_ADDED` now reports a nullable
+  argument without a default value, added to an existing field, as `NON_BREAKING` instead of
+  `DANGEROUS`: existing operations stay valid and the field receives no value for the argument,
+  exactly as before. The other cases are unchanged: a non-null argument without a default value is
+  `BREAKING`, and any argument with a default value is `DANGEROUS`, because operations that do not
+  provide it now receive the default. The change also carries a `criticality.reason` that explains
+  the assigned level.
+
+## 8.0.2
+
+### Patch Changes
+
+- [#2989](https://github.com/graphql-hive/graphql-inspector/pull/2989)
+  [`a6f36e3`](https://github.com/graphql-hive/graphql-inspector/commit/a6f36e3e241eb73d69a983cdcafb24815d4febc9)
+  Thanks [@jdolle](https://github.com/jdolle)! - `simplifyChanges` no longer hides changes to a node
+  when a description, interface, union member, directive location or directive argument was added to
+  that same node in the diff. The rule treated those additions like the addition of a whole node, so
+  every later change at the same path or directly below it was dropped. The following changes were
+  hidden before and are reported again:
+
+  - On a field whose description was added: `FIELD_TYPE_CHANGED`, `FIELD_ARGUMENT_ADDED`,
+    `FIELD_ARGUMENT_REMOVED`, `FIELD_ARGUMENT_TYPE_CHANGED`, `FIELD_DEPRECATION_ADDED` and
+    `DIRECTIVE_USAGE_FIELD_DEFINITION_ADDED`.
+  - On an input field whose description was added: `INPUT_FIELD_TYPE_CHANGED`,
+    `INPUT_FIELD_DEFAULT_VALUE_CHANGED` and `DIRECTIVE_USAGE_INPUT_FIELD_DEFINITION_ADDED`.
+  - On a type that gained an interface: `FIELD_ADDED`, `FIELD_REMOVED` and `FIELD_TYPE_CHANGED` on
+    that type, `DIRECTIVE_USAGE_OBJECT_ADDED`, and every `OBJECT_TYPE_INTERFACE_ADDED` after the
+    first.
+  - On a union that gained a member: every `UNION_MEMBER_ADDED` after the first, and
+    `DIRECTIVE_USAGE_UNION_MEMBER_ADDED`.
+  - On a directive that gained a location: `DIRECTIVE_LOCATION_REMOVED`, every
+    `DIRECTIVE_LOCATION_ADDED` after the first, `DIRECTIVE_ARGUMENT_ADDED`,
+    `DIRECTIVE_ARGUMENT_REMOVED`, `DIRECTIVE_ARGUMENT_TYPE_CHANGED` and
+    `DIRECTIVE_ARGUMENT_DEFAULT_VALUE_CHANGED`.
+  - On a directive that gained an argument: every `DIRECTIVE_ARGUMENT_ADDED` after the first, and
+    `DIRECTIVE_ARGUMENT_TYPE_CHANGED`, `DIRECTIVE_ARGUMENT_DEFAULT_VALUE_CHANGED` and
+    `DIRECTIVE_ARGUMENT_DESCRIPTION_CHANGED` on its other arguments.
+
+## 8.0.1
+
+### Patch Changes
+
+- [#2982](https://github.com/graphql-hive/graphql-inspector/pull/2982)
+  [`1912c6b`](https://github.com/graphql-hive/graphql-inspector/commit/1912c6bac69f7e4df9b908b3abef23736f9f5038)
+  Thanks [@cpruijsen](https://github.com/cpruijsen)! - Fix `validate` failing when a `...` sequence
+  occurs inside a string literal in a query or fragment. Fragment references are now collected from
+  the parsed AST instead of a regular expression over the printed document.
+
+## 8.0.0
+
+### Major Changes
+
+- [#2965](https://github.com/graphql-hive/graphql-inspector/pull/2965)
+  [`f640d71`](https://github.com/graphql-hive/graphql-inspector/commit/f640d7126c7862b7ceeb88de6c17d8dd9df19397)
+  Thanks [@n1ru4l](https://github.com/n1ru4l)! - Add support for `graphql-js@17`.
+
+  **BREAKING** Drop support for Node.js 20
+
+  **BREAKING** Drop support for GraphQL 14 and 15
+
+## 7.1.3
+
+### Patch Changes
+
+- [#2952](https://github.com/graphql-hive/graphql-inspector/pull/2952)
+  [`3b341d4`](https://github.com/graphql-hive/graphql-inspector/commit/3b341d44a4eb676919b3932ebeec1057aa09d633)
+  Thanks [@jdolle](https://github.com/jdolle)! - "INPUT_FIELD_ADDED" is now classified as Dangerous
+  (was NonBreaking) when the added field has a default value, since rolling deploys can expose
+  consumers to the default before producers are ready.
+
 ## 7.1.2
 
 ### Patch Changes

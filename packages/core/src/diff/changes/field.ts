@@ -7,7 +7,7 @@ import {
   isInterfaceType,
   isNonNullType,
 } from 'graphql';
-import { safeChangeForField } from '../../utils/graphql.js';
+import { hasDefaultValue, safeChangeForField } from '../../utils/graphql.js';
 import { fmt } from '../../utils/string.js';
 import {
   Change,
@@ -28,10 +28,10 @@ import {
   FieldTypeChangedChange,
 } from './change.js';
 
-function buildFieldRemovedMessage(args: FieldRemovedChange['meta']) {
-  return `Field '${args.removedFieldName}' ${
+function buildFieldRemovedMessage(args: FieldRemovedChange['meta']): string {
+  return `${args.typeType === 'interface' ? 'Interface field' : 'Object field'} '${args.typeName}.${args.removedFieldName}' ${
     args.isRemovedFieldDeprecated ? '(deprecated) ' : ''
-  }was removed from ${args.typeType} '${args.typeName}'`;
+  }was removed`;
 }
 
 export function fieldRemovedFromMeta(args: FieldRemovedChange) {
@@ -65,8 +65,8 @@ export function fieldRemoved(
   });
 }
 
-function buildFieldAddedMessage(args: FieldAddedChange['meta']) {
-  return `Field '${args.addedFieldName}' was added to ${args.typeType} '${args.typeName}'`;
+function buildFieldAddedMessage(args: FieldAddedChange['meta']): string {
+  return `${args.typeType === 'interface' ? 'Interface field' : 'Object field'} '${args.typeName}.${args.addedFieldName}' was added`;
 }
 
 export function fieldAddedFromMeta(args: FieldAddedChange) {
@@ -385,22 +385,38 @@ export function fieldTypeChanged(
   });
 }
 
-function buildFieldArgumentAddedMessage(args: FieldArgumentAddedChange['meta']) {
-  return `Argument '${args.addedArgumentName}: ${args.addedArgumentType}'${
+function buildFieldArgumentAddedMessage(args: FieldArgumentAddedChange['meta']): string {
+  return `Argument '${args.typeName}.${args.fieldName}(${args.addedArgumentName}:)' of type '${args.addedArgumentType}'${
     args.hasDefaultValue ? ' (with default value) ' : ' '
-  }added to field '${args.typeName}.${args.fieldName}'`;
+  }was added`;
 }
 
+const fieldArgumentAddedNewFieldReason = 'The field is new, so no existing query uses it.';
+const fieldArgumentAddedCriticalityBreakingReason =
+  'Adding a non-null argument without a default value to an existing field will cause existing queries that do not provide it to error.';
+const fieldArgumentAddedCriticalityDangerousReason =
+  'Adding an argument with a default value to an existing field may change the runtime behaviour of the field for existing queries that do not provide it, as they now receive the default value.';
+const fieldArgumentAddedCriticalityNonBreakingReason =
+  'Adding a nullable argument without a default value to an existing field does not affect existing queries: they remain valid and the field receives no value for it.';
+
 export function fieldArgumentAddedFromMeta(args: FieldArgumentAddedChange) {
+  const criticality = args.meta.addedToNewField
+    ? { level: CriticalityLevel.NonBreaking, reason: fieldArgumentAddedNewFieldReason }
+    : args.meta.isAddedFieldArgumentBreaking
+      ? { level: CriticalityLevel.Breaking, reason: fieldArgumentAddedCriticalityBreakingReason }
+      : args.meta.hasDefaultValue
+        ? {
+            level: CriticalityLevel.Dangerous,
+            reason: fieldArgumentAddedCriticalityDangerousReason,
+          }
+        : {
+            level: CriticalityLevel.NonBreaking,
+            reason: fieldArgumentAddedCriticalityNonBreakingReason,
+          };
+
   return {
     type: ChangeType.FieldArgumentAdded,
-    criticality: {
-      level: args.meta.addedToNewField
-        ? CriticalityLevel.NonBreaking
-        : args.meta.isAddedFieldArgumentBreaking
-          ? CriticalityLevel.Breaking
-          : CriticalityLevel.Dangerous,
-    },
+    criticality,
     message: buildFieldArgumentAddedMessage(args.meta),
     meta: args.meta,
     path: [args.meta.typeName, args.meta.fieldName, args.meta.addedArgumentName].join('.'),
@@ -413,7 +429,8 @@ export function fieldArgumentAdded(
   arg: GraphQLArgument,
   addedToNewField: boolean,
 ): Change<typeof ChangeType.FieldArgumentAdded> {
-  const isBreaking = isNonNullType(arg.type) && typeof arg.defaultValue === 'undefined';
+  const hasDefault = hasDefaultValue(arg);
+  const isBreaking = isNonNullType(arg.type) && !hasDefault;
 
   return fieldArgumentAddedFromMeta({
     type: ChangeType.FieldArgumentAdded,
@@ -422,15 +439,15 @@ export function fieldArgumentAdded(
       fieldName: field.name,
       addedArgumentName: arg.name,
       addedArgumentType: arg.type.toString(),
-      hasDefaultValue: arg.defaultValue != null,
+      hasDefaultValue: hasDefault,
       addedToNewField,
       isAddedFieldArgumentBreaking: isBreaking,
     },
   });
 }
 
-function buildFieldArgumentRemovedMessage(args: FieldArgumentRemovedChange) {
-  return `Argument '${args.meta.removedFieldArgumentName}: ${args.meta.removedFieldType}' was removed from field '${args.meta.typeName}.${args.meta.fieldName}'`;
+function buildFieldArgumentRemovedMessage(args: FieldArgumentRemovedChange): string {
+  return `Argument '${args.meta.typeName}.${args.meta.fieldName}(${args.meta.removedFieldArgumentName}:)' of type '${args.meta.removedFieldType}' was removed`;
 }
 
 export function fieldArgumentRemovedFromMeta(args: FieldArgumentRemovedChange) {

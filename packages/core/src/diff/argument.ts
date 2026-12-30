@@ -5,9 +5,16 @@ import {
   GraphQLObjectType,
   Kind,
 } from 'graphql';
-import { compareDirectiveLists, diffArrays, isNotEqual } from '../utils/compare.js';
+import { compareDirectiveLists, isNotEqual, isTypeRefEqual, isVoid } from '../utils/compare.js';
+import { defaultValuesAreEqual } from '../utils/graphql.js';
+import { isDeprecated } from '../utils/is-deprecated.js';
 import {
   fieldArgumentDefaultChanged,
+  fieldArgumentDeprecationAdded,
+  fieldArgumentDeprecationReasonAdded,
+  fieldArgumentDeprecationReasonChanged,
+  fieldArgumentDeprecationReasonRemoved,
+  fieldArgumentDeprecationRemoved,
   fieldArgumentDescriptionChanged,
   fieldArgumentTypeChanged,
 } from './changes/argument.js';
@@ -17,6 +24,8 @@ import {
   directiveUsageRemoved,
 } from './changes/directive-usage.js';
 import { AddChange } from './schema.js';
+
+const DEPRECATION_REASON_DEFAULT = 'No longer supported';
 
 export function changesInArgument(
   type: GraphQLObjectType | GraphQLInterfaceType,
@@ -29,23 +38,40 @@ export function changesInArgument(
     addChange(fieldArgumentDescriptionChanged(type, field, oldArg, newArg));
   }
 
-  if (isNotEqual(oldArg?.defaultValue, newArg.defaultValue)) {
-    if (Array.isArray(oldArg?.defaultValue) && Array.isArray(newArg.defaultValue)) {
-      const diff = diffArrays(oldArg.defaultValue, newArg.defaultValue);
-      if (diff.length > 0) {
-        addChange(fieldArgumentDefaultChanged(type, field, oldArg, newArg));
-      }
-    } else if (JSON.stringify(oldArg?.defaultValue) !== JSON.stringify(newArg.defaultValue)) {
-      addChange(fieldArgumentDefaultChanged(type, field, oldArg, newArg));
+  if (isVoid(oldArg) || !isDeprecated(oldArg)) {
+    if (isDeprecated(newArg)) {
+      addChange(fieldArgumentDeprecationAdded(type, field, newArg));
+    }
+  } else if (!isDeprecated(newArg)) {
+    if (isDeprecated(oldArg)) {
+      addChange(fieldArgumentDeprecationRemoved(type, field, oldArg));
+    }
+  } else if (isNotEqual(oldArg.deprecationReason, newArg.deprecationReason)) {
+    if (
+      isVoid(oldArg.deprecationReason) ||
+      oldArg.deprecationReason === DEPRECATION_REASON_DEFAULT
+    ) {
+      addChange(fieldArgumentDeprecationReasonAdded(type, field, newArg));
+    } else if (
+      isVoid(newArg.deprecationReason) ||
+      newArg.deprecationReason === DEPRECATION_REASON_DEFAULT
+    ) {
+      addChange(fieldArgumentDeprecationReasonRemoved(type, field, oldArg));
+    } else {
+      addChange(fieldArgumentDeprecationReasonChanged(type, field, oldArg, newArg));
     }
   }
 
-  if (isNotEqual(oldArg?.type.toString(), newArg.type.toString())) {
+  if (!defaultValuesAreEqual(oldArg, newArg)) {
+    addChange(fieldArgumentDefaultChanged(type, field, oldArg, newArg));
+  }
+
+  if (!oldArg || !isTypeRefEqual(oldArg.type, newArg.type)) {
     addChange(fieldArgumentTypeChanged(type, field, oldArg, newArg));
   }
 
-  if (newArg.astNode?.directives) {
-    compareDirectiveLists(oldArg?.astNode?.directives || [], newArg.astNode.directives || [], {
+  if (oldArg?.astNode?.directives || newArg.astNode?.directives) {
+    compareDirectiveLists(oldArg?.astNode?.directives || [], newArg.astNode?.directives || [], {
       onAdded(directive) {
         addChange(
           directiveUsageAdded(

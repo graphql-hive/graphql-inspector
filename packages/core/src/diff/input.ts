@@ -2,10 +2,12 @@ import { GraphQLInputField, GraphQLInputObjectType, Kind } from 'graphql';
 import {
   compareDirectiveLists,
   compareLists,
-  diffArrays,
   isNotEqual,
+  isTypeRefEqual,
   isVoid,
 } from '../utils/compare.js';
+import { defaultValuesAreEqual } from '../utils/graphql.js';
+import { isDeprecated } from '../utils/is-deprecated.js';
 import {
   directiveUsageAdded,
   directiveUsageChanged,
@@ -14,6 +16,11 @@ import {
 import {
   inputFieldAdded,
   inputFieldDefaultValueChanged,
+  inputFieldDeprecationAdded,
+  inputFieldDeprecationReasonAdded,
+  inputFieldDeprecationReasonChanged,
+  inputFieldDeprecationReasonRemoved,
+  inputFieldDeprecationRemoved,
   inputFieldDescriptionAdded,
   inputFieldDescriptionChanged,
   inputFieldDescriptionRemoved,
@@ -21,6 +28,8 @@ import {
   inputFieldTypeChanged,
 } from './changes/input.js';
 import { AddChange } from './schema.js';
+
+const DEPRECATION_REASON_DEFAULT = 'No longer supported';
 
 export function changesInInputObject(
   oldInput: GraphQLInputObjectType | null,
@@ -80,24 +89,42 @@ function changesInInputField(
     }
   }
 
+  if (isVoid(oldField) || !isDeprecated(oldField)) {
+    if (isDeprecated(newField)) {
+      addChange(inputFieldDeprecationAdded(input, newField));
+    }
+  } else if (!isDeprecated(newField)) {
+    if (isDeprecated(oldField)) {
+      addChange(inputFieldDeprecationRemoved(input, oldField));
+    }
+  } else if (isNotEqual(oldField.deprecationReason, newField.deprecationReason)) {
+    if (
+      isVoid(oldField.deprecationReason) ||
+      oldField.deprecationReason === DEPRECATION_REASON_DEFAULT
+    ) {
+      addChange(inputFieldDeprecationReasonAdded(input, newField));
+    } else if (
+      isVoid(newField.deprecationReason) ||
+      newField.deprecationReason === DEPRECATION_REASON_DEFAULT
+    ) {
+      addChange(inputFieldDeprecationReasonRemoved(input, oldField));
+    } else {
+      addChange(inputFieldDeprecationReasonChanged(input, oldField, newField));
+    }
+  }
+
   if (!isVoid(oldField)) {
-    if (isNotEqual(oldField?.defaultValue, newField.defaultValue)) {
-      if (Array.isArray(oldField?.defaultValue) && Array.isArray(newField.defaultValue)) {
-        if (diffArrays(oldField.defaultValue, newField.defaultValue).length > 0) {
-          addChange(inputFieldDefaultValueChanged(input, oldField, newField));
-        }
-      } else if (JSON.stringify(oldField?.defaultValue) !== JSON.stringify(newField.defaultValue)) {
-        addChange(inputFieldDefaultValueChanged(input, oldField, newField));
-      }
+    if (!defaultValuesAreEqual(oldField, newField)) {
+      addChange(inputFieldDefaultValueChanged(input, oldField, newField));
     }
 
-    if (!isVoid(oldField) && isNotEqual(oldField.type.toString(), newField.type.toString())) {
+    if (!isVoid(oldField) && !isTypeRefEqual(oldField.type, newField.type)) {
       addChange(inputFieldTypeChanged(input, oldField, newField));
     }
   }
 
-  if (newField.astNode?.directives) {
-    compareDirectiveLists(oldField?.astNode?.directives || [], newField.astNode.directives || [], {
+  if (oldField?.astNode?.directives || newField.astNode?.directives) {
+    compareDirectiveLists(oldField?.astNode?.directives || [], newField.astNode?.directives || [], {
       onAdded(directive) {
         addChange(
           directiveUsageAdded(

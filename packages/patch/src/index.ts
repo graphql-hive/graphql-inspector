@@ -12,6 +12,13 @@ import { Change, ChangeType } from '@graphql-inspector/core';
 import { printSchemaWithDirectives } from '@graphql-tools/utils';
 import { defaultErrorHandler } from './errors.js';
 import {
+  inputValueDeprecationAdded,
+  inputValueDeprecationReasonAdded,
+  inputValueDeprecationReasonChanged,
+  inputValueDeprecationReasonRemoved,
+  inputValueDeprecationRemoved,
+} from './patches/deprecations.js';
+import {
   directiveUsageArgumentAdded,
   directiveUsageArgumentDefinitionAdded,
   directiveUsageArgumentDefinitionRemoved,
@@ -513,6 +520,31 @@ export function patchCoordinatesAST(
       }
       case ChangeType.DirectiveUsageArgumentRemoved: {
         directiveUsageArgumentRemoved(change, nodesByCoordinate, config, context);
+        break;
+      }
+      case ChangeType.FieldArgumentDeprecationAdded:
+      case ChangeType.InputFieldDeprecationAdded: {
+        inputValueDeprecationAdded(change, nodesByCoordinate, config, context);
+        break;
+      }
+      case ChangeType.FieldArgumentDeprecationRemoved:
+      case ChangeType.InputFieldDeprecationRemoved: {
+        inputValueDeprecationRemoved(change, nodesByCoordinate, config, context);
+        break;
+      }
+      case ChangeType.FieldArgumentDeprecationReasonAdded:
+      case ChangeType.InputFieldDeprecationReasonAdded: {
+        inputValueDeprecationReasonAdded(change, nodesByCoordinate, config, context);
+        break;
+      }
+      case ChangeType.FieldArgumentDeprecationReasonChanged:
+      case ChangeType.InputFieldDeprecationReasonChanged: {
+        inputValueDeprecationReasonChanged(change, nodesByCoordinate, config, context);
+        break;
+      }
+      case ChangeType.FieldArgumentDeprecationReasonRemoved:
+      case ChangeType.InputFieldDeprecationReasonRemoved: {
+        inputValueDeprecationReasonRemoved(change, nodesByCoordinate, config, context);
         break;
       }
       default: {
