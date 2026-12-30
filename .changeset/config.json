@@ -1,10 +1,15 @@
 {
   "$schema": "https://unpkg.com/@changesets/config@2.3.0/schema.json",
-  "changelog": ["@changesets/changelog-github", { "repo": "kamilkisiela/graphql-inspector" }],
+  "changelog": [
+    "@changesets/changelog-github",
+    {
+      "repo": "graphql-hive/graphql-inspector"
+    }
+  ],
   "commit": false,
   "access": "restricted",
   "baseBranch": "master",
-  "ignore": ["website"],
+  "ignore": [],
   "snapshot": {
     "useCalculatedVersion": true,
     "prereleaseTemplate": "{tag}-{datetime}-{commit}"

@@ -1,5 +1,14 @@
-import { GraphQLNamedType } from 'graphql';
+import {
+  isEnumType,
+  isInputObjectType,
+  isInterfaceType,
+  isObjectType,
+  isUnionType,
+  Kind,
+  type GraphQLNamedType,
+} from 'graphql';
 import { getKind } from '../../utils/graphql.js';
+import { fmt } from '../../utils/string.js';
 import {
   Change,
   ChangeType,
@@ -28,7 +37,7 @@ export function typeRemovedFromMeta(args: TypeRemovedChange) {
   } as const;
 }
 
-export function typeRemoved(type: GraphQLNamedType): Change<ChangeType.TypeRemoved> {
+export function typeRemoved(type: GraphQLNamedType): Change<typeof ChangeType.TypeRemoved> {
   return typeRemovedFromMeta({
     type: ChangeType.TypeRemoved,
     meta: {
@@ -53,12 +62,44 @@ export function typeAddedFromMeta(args: TypeAddedChange) {
   } as const;
 }
 
-export function typeAdded(type: GraphQLNamedType): Change<ChangeType.TypeAdded> {
+function addedTypeMeta(type: GraphQLNamedType): TypeAddedChange['meta'] {
+  if (isEnumType(type)) {
+    return {
+      addedTypeKind: Kind.ENUM_TYPE_DEFINITION,
+      addedTypeName: type.name,
+    };
+  }
+  if (isObjectType(type) || isInterfaceType(type)) {
+    return {
+      addedTypeKind: getKind(type) as any as
+        | Kind.INTERFACE_TYPE_DEFINITION
+        | Kind.OBJECT_TYPE_DEFINITION,
+      addedTypeName: type.name,
+    };
+  }
+  if (isUnionType(type)) {
+    return {
+      addedTypeKind: Kind.UNION_TYPE_DEFINITION,
+      addedTypeName: type.name,
+    };
+  }
+  if (isInputObjectType(type)) {
+    return {
+      addedTypeKind: Kind.INPUT_OBJECT_TYPE_DEFINITION,
+      addedTypeIsOneOf: type.isOneOf,
+      addedTypeName: type.name,
+    };
+  }
+  return {
+    addedTypeKind: getKind(type) as any as Kind.SCALAR_TYPE_DEFINITION,
+    addedTypeName: type.name,
+  };
+}
+
+export function typeAdded(type: GraphQLNamedType): Change<typeof ChangeType.TypeAdded> {
   return typeAddedFromMeta({
     type: ChangeType.TypeAdded,
-    meta: {
-      addedTypeName: type.name,
-    },
+    meta: addedTypeMeta(type),
   });
 }
 
@@ -82,11 +123,11 @@ export function typeKindChangedFromMeta(args: TypeKindChangedChange) {
 export function typeKindChanged(
   oldType: GraphQLNamedType,
   newType: GraphQLNamedType,
-): Change<ChangeType.TypeKindChanged> {
+): Change<typeof ChangeType.TypeKindChanged> {
   return typeKindChangedFromMeta({
     type: ChangeType.TypeKindChanged,
     meta: {
-      typeName: oldType.name,
+      typeName: newType.name,
       newTypeKind: String(getKind(newType)),
       oldTypeKind: String(getKind(oldType)),
     },
@@ -94,7 +135,9 @@ export function typeKindChanged(
 }
 
 function buildTypeDescriptionChangedMessage(args: TypeDescriptionChangedChange['meta']): string {
-  return `Description '${args.oldTypeDescription}' on type '${args.typeName}' has changed to '${args.newTypeDescription}'`;
+  const oldDesc = fmt(args.oldTypeDescription);
+  const newDesc = fmt(args.newTypeDescription);
+  return `Description '${oldDesc}' on type '${args.typeName}' has changed to '${newDesc}'`;
 }
 
 export function typeDescriptionChangedFromMeta(args: TypeDescriptionChangedChange) {
@@ -112,7 +155,7 @@ export function typeDescriptionChangedFromMeta(args: TypeDescriptionChangedChang
 export function typeDescriptionChanged(
   oldType: GraphQLNamedType,
   newType: GraphQLNamedType,
-): Change<ChangeType.TypeDescriptionChanged> {
+): Change<typeof ChangeType.TypeDescriptionChanged> {
   return typeDescriptionChangedFromMeta({
     type: ChangeType.TypeDescriptionChanged,
     meta: {
@@ -124,7 +167,8 @@ export function typeDescriptionChanged(
 }
 
 function buildTypeDescriptionRemoved(args: TypeDescriptionRemovedChange['meta']): string {
-  return `Description '${args.removedTypeDescription}' was removed from object type '${args.typeName}'`;
+  const desc = fmt(args.removedTypeDescription);
+  return `Description '${desc}' was removed from object type '${args.typeName}'`;
 }
 
 export function typeDescriptionRemovedFromMeta(args: TypeDescriptionRemovedChange) {
@@ -141,7 +185,7 @@ export function typeDescriptionRemovedFromMeta(args: TypeDescriptionRemovedChang
 
 export function typeDescriptionRemoved(
   type: GraphQLNamedType,
-): Change<ChangeType.TypeDescriptionRemoved> {
+): Change<typeof ChangeType.TypeDescriptionRemoved> {
   return typeDescriptionRemovedFromMeta({
     type: ChangeType.TypeDescriptionRemoved,
     meta: {
@@ -152,7 +196,8 @@ export function typeDescriptionRemoved(
 }
 
 function buildTypeDescriptionAddedMessage(args: TypeDescriptionAddedChange['meta']): string {
-  return `Object type '${args.typeName}' has description '${args.addedTypeDescription}'`;
+  const desc = fmt(args.addedTypeDescription);
+  return `Object type '${args.typeName}' has description '${desc}'`;
 }
 
 export function typeDescriptionAddedFromMeta(args: TypeDescriptionAddedChange) {
@@ -169,7 +214,7 @@ export function typeDescriptionAddedFromMeta(args: TypeDescriptionAddedChange) {
 
 export function typeDescriptionAdded(
   type: GraphQLNamedType,
-): Change<ChangeType.TypeDescriptionAdded> {
+): Change<typeof ChangeType.TypeDescriptionAdded> {
   return typeDescriptionAddedFromMeta({
     type: ChangeType.TypeDescriptionAdded,
     meta: {

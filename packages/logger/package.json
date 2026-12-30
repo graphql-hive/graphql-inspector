@@ -1,11 +1,11 @@
 {
   "name": "@graphql-inspector/logger",
-  "version": "4.0.2",
+  "version": "7.0.0",
   "type": "module",
   "description": "Logger for GraphQL Inspector",
   "repository": {
     "type": "git",
-    "url": "kamilkisiela/graphql-inspector",
+    "url": "https://github.com/graphql-hive/graphql-inspector",
     "directory": "packages/logger"
   },
   "author": {
@@ -15,7 +15,7 @@
   },
   "license": "MIT",
   "engines": {
-    "node": ">=16.0.0"
+    "node": ">=22.18.0"
   },
   "main": "dist/cjs/index.js",
   "module": "dist/esm/index.js",
@@ -55,11 +55,11 @@
     "prepack": "bob prepack"
   },
   "dependencies": {
-    "chalk": "4.1.2",
-    "figures": "6.0.1",
-    "log-symbols": "4.1.0",
-    "std-env": "3.3.3",
-    "tslib": "2.6.2"
+    "chalk": "^4.1.2",
+    "figures": "^6.1.0",
+    "log-symbols": "^6.0.0",
+    "std-env": "^3.7.0",
+    "tslib": "~2.6.2"
   },
   "publishConfig": {
     "directory": "dist",

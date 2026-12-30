@@ -1,5 +1,54 @@
 # @graphql-inspector/git-loader
 
+## 7.0.0
+
+### Major Changes
+
+- [#3024](https://github.com/graphql-hive/graphql-inspector/pull/3024)
+  [`0df276c`](https://github.com/graphql-hive/graphql-inspector/commit/0df276ce544dc20a001aa80809d0735d9e91756a)
+  Thanks [@n1ru4l](https://github.com/n1ru4l)! - **BREAKING:** Update `@graphql-tools/*`
+  dependencies to their latest majors: `@graphql-tools/load@9`, `@graphql-tools/url-loader@10`,
+  `@graphql-tools/github-loader@10`, `@graphql-tools/{code,graphql,json}-file-loader@9`,
+  `@graphql-tools/git-loader@9` and `@graphql-tools/utils@13`. Update `graphql-yoga` (used by
+  `serve`) to v6.
+
+  **BREAKING:** These upstream releases require Node.js `>=22.18.0`, so `engines.node` is now
+  `>=22.18.0` for all packages (it previously still stated `>=18.0.0`, although Node.js 20 support
+  was already dropped).
+
+## 6.0.0
+
+### Major Changes
+
+- [#2965](https://github.com/graphql-hive/graphql-inspector/pull/2965)
+  [`f640d71`](https://github.com/graphql-hive/graphql-inspector/commit/f640d7126c7862b7ceeb88de6c17d8dd9df19397)
+  Thanks [@n1ru4l](https://github.com/n1ru4l)! - Add support for `graphql-js@17`.
+
+  **BREAKING** Drop support for Node.js 20
+
+  **BREAKING** Drop support for GraphQL 14 and 15
+
+## 5.0.1
+
+### Patch Changes
+
+- [#2742](https://github.com/kamilkisiela/graphql-inspector/pull/2742)
+  [`77b3a2e`](https://github.com/kamilkisiela/graphql-inspector/commit/77b3a2e630505ea66b26fde45b22fc10392ca108)
+  Thanks [@renovate](https://github.com/apps/renovate)! - dependencies updates:
+  - Updated dependency
+    [`@graphql-tools/git-loader@8.0.6` ↗︎](https://www.npmjs.com/package/@graphql-tools/git-loader/v/8.0.6)
+    (from `8.0.1`, in `dependencies`)
+
+## 5.0.0
+
+### Major Changes
+
+- [#2719](https://github.com/kamilkisiela/graphql-inspector/pull/2719)
+  [`50874f2`](https://github.com/kamilkisiela/graphql-inspector/commit/50874f2d35d0d5ffda133bb35bb7ce0f8cdb64c3)
+  Thanks [@TuvalSimha](https://github.com/TuvalSimha)! - Upgrade the Node version from 16 to 18, as
+  the minimum required version is now 18. Additionally, ensure that GraphQL Yoga is upgraded to
+  version 5.
+
 ## 4.0.2
 
 ### Patch Changes

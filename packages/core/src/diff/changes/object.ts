@@ -15,9 +15,9 @@ export function objectTypeInterfaceAddedFromMeta(args: ObjectTypeInterfaceAddedC
   return {
     type: ChangeType.ObjectTypeInterfaceAdded,
     criticality: {
-      level: CriticalityLevel.Dangerous,
+      level: args.meta.addedToNewType ? CriticalityLevel.NonBreaking : CriticalityLevel.Dangerous,
       reason:
-        'Adding an interface to an object type may break existing clients that were not programming defensively against a new possible type.',
+        'Adding an interface to an object type may break existing clients that are consuming a field returning the interface type that are not programming defensively against this new possible type.',
     },
     message: buildObjectTypeInterfaceAddedMessage(args.meta),
     meta: args.meta,
@@ -27,13 +27,15 @@ export function objectTypeInterfaceAddedFromMeta(args: ObjectTypeInterfaceAddedC
 
 export function objectTypeInterfaceAdded(
   iface: GraphQLInterfaceType,
-  type: GraphQLObjectType,
-): Change<ChangeType.ObjectTypeInterfaceAdded> {
+  type: GraphQLObjectType | GraphQLInterfaceType,
+  addedToNewType: boolean,
+): Change<typeof ChangeType.ObjectTypeInterfaceAdded> {
   return objectTypeInterfaceAddedFromMeta({
     type: ChangeType.ObjectTypeInterfaceAdded,
     meta: {
       objectTypeName: type.name,
       addedInterfaceName: iface.name,
+      addedToNewType,
     },
   });
 }
@@ -58,8 +60,8 @@ export function objectTypeInterfaceRemovedFromMeta(args: ObjectTypeInterfaceRemo
 
 export function objectTypeInterfaceRemoved(
   iface: GraphQLInterfaceType,
-  type: GraphQLObjectType,
-): Change<ChangeType.ObjectTypeInterfaceRemoved> {
+  type: GraphQLObjectType | GraphQLInterfaceType,
+): Change<typeof ChangeType.ObjectTypeInterfaceRemoved> {
   return objectTypeInterfaceRemovedFromMeta({
     type: ChangeType.ObjectTypeInterfaceRemoved,
     meta: {

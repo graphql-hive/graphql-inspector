@@ -3,7 +3,7 @@
   "description": "Tooling for GraphQL. Compare GraphQL Schemas, check documents, find breaking changes, find similar types.",
   "repository": {
     "type": "git",
-    "url": "kamilkisiela/graphql-inspector"
+    "url": "https://github.com/graphql-hive/graphql-inspector"
   },
   "author": {
     "name": "Kamil Kisiela",
@@ -12,8 +12,10 @@
   },
   "license": "MIT",
   "private": true,
+  "packageManager": "pnpm@11.27.1",
   "engines": {
-    "node": ">=16.0.0"
+    "node": ">=22.18.0",
+    "pnpm": ">=11.27.1"
   },
   "keywords": [
     "graphql",
@@ -28,30 +30,26 @@
     "build": "bob build",
     "bundle": "webpack",
     "check": "bob check",
-    "lint": "eslint --cache --ignore-path .gitignore .",
+    "lint": "oxlint",
     "lint:prettier": "prettier --cache --check .",
+    "postinstall": "husky install",
     "prebuild": "rimraf \"packages/**/dist/\"",
     "precommit": "lint-staged",
     "prerelease": "pnpm action",
     "prettier": "pnpm lint:prettier --write",
     "release": "pnpm build && pnpm changeset publish",
     "release:canary": "npm run release -- canary",
-    "test": "vitest ."
+    "test": "vitest"
   },
   "dependencies": {
-    "@sentry/node": "7.74.1",
-    "@sentry/tracing": "7.74.1",
-    "@whatwg-node/fetch": "0.9.13",
-    "husky": "8.0.3",
-    "immer": "10.0.2",
-    "js-yaml": "4.1.0",
-    "probot": "12.3.1",
-    "shelljs": "0.8.5",
+    "@whatwg-node/fetch": "0.12.1",
+    "husky": "9.0.11",
+    "vite-tsconfig-paths": "5.1.4",
     "yargs": "17.7.2"
   },
   "devDependencies": {
-    "@changesets/changelog-github": "0.4.8",
-    "@changesets/cli": "2.26.2",
+    "@changesets/changelog-github": "0.5.0",
+    "@changesets/cli": "2.31.1",
     "@graphql-inspector/audit-command": "workspace:*",
     "@graphql-inspector/code-loader": "workspace:*",
     "@graphql-inspector/commands": "workspace:*",
@@ -69,28 +67,24 @@
     "@graphql-inspector/similar-command": "workspace:*",
     "@graphql-inspector/url-loader": "workspace:*",
     "@graphql-inspector/validate-command": "workspace:*",
-    "@theguild/eslint-config": "0.11.0",
-    "@theguild/prettier-config": "2.0.1",
-    "@types/body-parser": "1.19.4",
-    "@types/cors": "2.8.15",
-    "@types/express": "4.17.20",
-    "@types/node": "20.8.7",
-    "@types/yargs": "17.0.32",
-    "@zeit/ncc": "0.22.3",
+    "@theguild/prettier-config": "3.0.1",
+    "@types/node": "22.20.7",
+    "@types/yargs": "17.0.33",
+    "@vercel/ncc": "0.38.3",
     "bob-the-bundler": "7.0.1",
-    "eslint": "8.51.0",
-    "graphql": "16.8.1",
-    "graphql-config": "5.0.3",
+    "eslint-plugin-sonarjs": "4.2.3",
+    "graphql": "17.0.2",
+    "graphql-16": "npm:graphql@16.14.2",
     "jsesc": "3.0.2",
-    "lint-staged": "13.2.3",
-    "lodash": "4.17.21",
-    "nock": "13.3.4",
-    "prettier": "3.0.3",
-    "rimraf": "5.0.5",
-    "smee-client": "1.2.3",
+    "lint-staged": "16.4.0",
+    "nock": "14.0.1",
+    "oxlint": "1.97.0",
+    "oxlint-plugin-eslint": "1.97.0",
+    "prettier": "3.3.3",
+    "rimraf": "6.1.4",
     "strip-ansi": "7.1.0",
-    "typescript": "5.2.2",
-    "vitest": "0.34.6"
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
   },
   "sideEffects": false,
   "lint-staged": {
@@ -98,10 +92,5 @@
       "prettier --write",
       "git add"
     ]
-  },
-  "pnpm": {
-    "overrides": {
-      "@octokit/types": "5.4.1"
-    }
   }
 }
