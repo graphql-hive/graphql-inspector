@@ -67,7 +67,7 @@
     "@graphql-inspector/commands": "workspace:^",
     "@graphql-inspector/logger": "workspace:^",
     "graphql-yoga": "^6.1.1",
-    "open": "^8.4.2",
+    "open": "^10.2.0",
     "tslib": "~2.6.2"
   },
   "devDependencies": {
