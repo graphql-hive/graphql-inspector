@@ -25,8 +25,7 @@ export function enumValueRemoved(
   }
 
   const enumNode = nodeByPath.get(parentPath(change.path)) as
-    | (ASTNode & { values?: EnumValueDefinitionNode[] })
-    | undefined;
+    (ASTNode & { values?: EnumValueDefinitionNode[] }) | undefined;
   if (!enumNode) {
     config.onError(
       new DeletedCoordinateNotFound(Kind.ENUM_TYPE_DEFINITION, change.meta.removedEnumValueName),
@@ -86,8 +85,7 @@ export function enumValueAdded(
   }
   const enumValuePath = change.path;
   const enumNode = nodeByPath.get(parentPath(enumValuePath)) as
-    | (ASTNode & { values: EnumValueDefinitionNode[] })
-    | undefined;
+    (ASTNode & { values: EnumValueDefinitionNode[] }) | undefined;
   const changedNode = nodeByPath.get(enumValuePath);
   if (!enumNode) {
     config.onError(

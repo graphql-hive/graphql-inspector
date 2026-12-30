@@ -62,8 +62,7 @@ export function fieldRemoved(
   }
 
   const typeNode = nodeByPath.get(parentPath(change.path)) as
-    | (ASTNode & { fields?: FieldDefinitionNode[] })
-    | undefined;
+    (ASTNode & { fields?: FieldDefinitionNode[] }) | undefined;
   if (!typeNode) {
     config.onError(
       new DeletedAncestorCoordinateNotFoundError(

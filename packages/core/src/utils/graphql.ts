@@ -39,8 +39,9 @@ import { isDeprecated } from './is-deprecated.js';
 // graphql v17 deprecated `valueFromAST`, which no longer applies input object field defaults.
 // `coerceInputLiteral` (v17 only) does, matching the v16 `valueFromAST` behavior.
 const coerceInputLiteral:
-  | ((valueNode: ConstValueNode, type: GraphQLInputType) => unknown)
-  | undefined = (graphql as Record<string, any>)['coerceInputLiteral'];
+  ((valueNode: ConstValueNode, type: GraphQLInputType) => unknown) | undefined = (
+  graphql as Record<string, any>
+)['coerceInputLiteral'];
 
 type GraphQLInputValue = (GraphQLArgument | GraphQLInputField) & {
   default?: { literal: ConstValueNode; value?: never } | { value: unknown; literal?: never };
