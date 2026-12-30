@@ -1,7 +1,7 @@
-import { ChangeType } from '../changes/change.js';
+import { ChangeType, TypeOfChangeType } from '../changes/change.js';
 import { Rule } from './types.js';
 
-const descriptionChangeTypes: ChangeType[] = [
+const descriptionChangeTypes: TypeOfChangeType[] = [
   ChangeType.FieldArgumentDescriptionChanged,
   ChangeType.DirectiveDescriptionChanged,
   ChangeType.DirectiveArgumentDescriptionChanged,
@@ -13,6 +13,8 @@ const descriptionChangeTypes: ChangeType[] = [
   ChangeType.InputFieldDescriptionRemoved,
   ChangeType.InputFieldDescriptionChanged,
   ChangeType.TypeDescriptionChanged,
+  ChangeType.TypeDescriptionAdded,
+  ChangeType.TypeDescriptionRemoved,
 ];
 
 export const ignoreDescriptionChanges: Rule = ({ changes }) => {

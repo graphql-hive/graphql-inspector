@@ -61,8 +61,11 @@ export interface SchemaCoverage {
     numTypesCovered: number;
     numFields: number;
     numQueries: number;
+    numCoveredQueries: number;
     numMutations: number;
+    numCoveredMutations: number;
     numSubscriptions: number;
+    numCoveredSubscriptions: number;
     numFieldsCovered: number;
     numFiledsCovered: number; // @deprecated will be removed in next major version
   };
@@ -85,8 +88,11 @@ export function coverage(schema: GraphQLSchema, sources: Source[]): SchemaCovera
       numFieldsCovered: 0,
       numFiledsCovered: 0,
       numQueries: 0,
+      numCoveredQueries: 0,
       numMutations: 0,
+      numCoveredMutations: 0,
       numSubscriptions: 0,
+      numCoveredSubscriptions: 0,
     },
   };
   const typeMap = schema.getTypeMap();
@@ -100,8 +106,9 @@ export function coverage(schema: GraphQLSchema, sources: Source[]): SchemaCovera
         parent?.name &&
         !isForIntrospection(parent.name) &&
         fieldDef?.name &&
-        fieldDef.name !== '__typename' &&
-        fieldDef.name !== '__schema'
+        // Skips the introspection meta-fields `__typename`, `__schema` and `__type`,
+        // which are not part of the schema's own fields
+        !fieldDef.name.startsWith('__')
       ) {
         const sourceName = source.name;
         const typeCoverage = coverage.types[parent.name];
@@ -146,20 +153,6 @@ export function coverage(schema: GraphQLSchema, sources: Source[]): SchemaCovera
           children: {},
         };
 
-        if (isObjectType(type) || isInterfaceType(type)) {
-          switch (type.name) {
-            case 'Query':
-              coverage.stats.numQueries++;
-              break;
-            case 'Mutation':
-              coverage.stats.numMutations++;
-              break;
-            case 'Subscription':
-              coverage.stats.numSubscriptions++;
-              break;
-          }
-        }
-
         const fieldMap = type.getFields();
 
         for (const fieldname in fieldMap) {
@@ -203,6 +196,22 @@ export function coverage(schema: GraphQLSchema, sources: Source[]): SchemaCovera
   for (const key in coverage.types) {
     const me = coverage.types[key];
     processStats(me);
+
+    const fields = Object.values(me.children);
+    const coveredFieldCount = fields.filter(field => field.hits > 0).length;
+
+    if (me.type === schema.getQueryType()) {
+      coverage.stats.numQueries += fields.length;
+      coverage.stats.numCoveredQueries += coveredFieldCount;
+    }
+    if (me.type === schema.getMutationType()) {
+      coverage.stats.numMutations += fields.length;
+      coverage.stats.numCoveredMutations += coveredFieldCount;
+    }
+    if (me.type === schema.getSubscriptionType()) {
+      coverage.stats.numSubscriptions += fields.length;
+      coverage.stats.numCoveredSubscriptions += coveredFieldCount;
+    }
 
     coverage.stats.numTypes++;
     if (me.fieldsCountCovered > 0) coverage.stats.numTypesCovered++;

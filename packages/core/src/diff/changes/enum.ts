@@ -1,5 +1,6 @@
-import { GraphQLEnumType, GraphQLEnumValue } from 'graphql';
+import { GraphQLDeprecatedDirective, GraphQLEnumType, GraphQLEnumValue } from 'graphql';
 import { isDeprecated } from '../../utils/is-deprecated.js';
+import { fmt } from '../../utils/string.js';
 import {
   Change,
   ChangeType,
@@ -12,10 +13,10 @@ import {
   EnumValueRemovedChange,
 } from './change.js';
 
-function buildEnumValueRemovedMessage(args: EnumValueRemovedChange['meta']) {
-  return `Enum value '${args.removedEnumValueName}' ${
+function buildEnumValueRemovedMessage(args: EnumValueRemovedChange['meta']): string {
+  return `Enum value '${args.enumName}.${args.removedEnumValueName}' ${
     args.isEnumValueDeprecated ? '(deprecated) ' : ''
-  }was removed from enum '${args.enumName}'`;
+  }was removed`;
 }
 
 const enumValueRemovedCriticalityBreakingReason = `Removing an enum value will cause existing queries that use this enum value to error.`;
@@ -47,18 +48,20 @@ export function enumValueRemoved(
   });
 }
 
-function buildEnumValueAddedMessage(args: EnumValueAddedChange) {
-  return `Enum value '${args.meta.addedEnumValueName}' was added to enum '${args.meta.enumName}'`;
+function buildEnumValueAddedMessage(args: EnumValueAddedChange): string {
+  return `Enum value '${args.meta.enumName}.${args.meta.addedEnumValueName}' was added`;
 }
 
 const enumValueAddedCriticalityDangerousReason = `Adding an enum value may break existing clients that were not programming defensively against an added case when querying an enum.`;
 
 export function enumValueAddedFromMeta(args: EnumValueAddedChange) {
+  /** Dangerous is there was a previous enum value */
+  const isSafe = args.meta.addedToNewType;
   return {
     type: ChangeType.EnumValueAdded,
     criticality: {
-      level: CriticalityLevel.Dangerous,
-      reason: enumValueAddedCriticalityDangerousReason,
+      level: isSafe ? CriticalityLevel.NonBreaking : CriticalityLevel.Dangerous,
+      reason: isSafe ? undefined : enumValueAddedCriticalityDangerousReason,
     },
     message: buildEnumValueAddedMessage(args),
     meta: args.meta,
@@ -67,26 +70,29 @@ export function enumValueAddedFromMeta(args: EnumValueAddedChange) {
 }
 
 export function enumValueAdded(
-  newEnum: GraphQLEnumType,
+  type: GraphQLEnumType,
   value: GraphQLEnumValue,
+  addedToNewType: boolean,
 ): Change<typeof ChangeType.EnumValueAdded> {
   return enumValueAddedFromMeta({
     type: ChangeType.EnumValueAdded,
     meta: {
-      enumName: newEnum.name,
+      enumName: type.name,
       addedEnumValueName: value.name,
+      addedToNewType,
+      addedDirectiveDescription: value.description ?? null,
     },
   });
 }
 
 function buildEnumValueDescriptionChangedMessage(args: EnumValueDescriptionChangedChange['meta']) {
-  return args.oldEnumValueDescription === null
-    ? `Description '${args.newEnumValueDescription ?? 'undefined'}' was added to enum value '${
-        args.enumName
-      }.${args.enumValueName}'`
-    : `Description for enum value '${args.enumName}.${args.enumValueName}' changed from '${
-        args.oldEnumValueDescription ?? 'undefined'
-      }' to '${args.newEnumValueDescription ?? 'undefined'}'`;
+  if (args.oldEnumValueDescription === null && args.newEnumValueDescription !== null) {
+    return `Description '${fmt(args.newEnumValueDescription)}' was added to enum value '${args.enumName}.${args.enumValueName}'`;
+  }
+  if (args.newEnumValueDescription === null && args.oldEnumValueDescription !== null) {
+    return `Description '${fmt(args.oldEnumValueDescription)}' was removed from enum value '${args.enumName}.${args.enumValueName}'`;
+  }
+  return `Description for enum value '${args.enumName}.${args.enumValueName}' changed from '${fmt(args.oldEnumValueDescription ?? '')}' to '${fmt(args.newEnumValueDescription ?? '')}'`;
 }
 
 export function enumValueDescriptionChangedFromMeta(
@@ -105,15 +111,15 @@ export function enumValueDescriptionChangedFromMeta(
 
 export function enumValueDescriptionChanged(
   newEnum: GraphQLEnumType,
-  oldValue: GraphQLEnumValue,
+  oldValue: GraphQLEnumValue | null,
   newValue: GraphQLEnumValue,
 ): Change<typeof ChangeType.EnumValueDescriptionChanged> {
   return enumValueDescriptionChangedFromMeta({
     type: ChangeType.EnumValueDescriptionChanged,
     meta: {
       enumName: newEnum.name,
-      enumValueName: oldValue.name,
-      oldEnumValueDescription: oldValue.description ?? null,
+      enumValueName: newValue.name,
+      oldEnumValueDescription: oldValue?.description ?? null,
       newEnumValueDescription: newValue.description ?? null,
     },
   });
@@ -122,7 +128,9 @@ export function enumValueDescriptionChanged(
 function buildEnumValueDeprecationChangedMessage(
   args: EnumValueDeprecationReasonChangedChange['meta'],
 ) {
-  return `Enum value '${args.enumName}.${args.enumValueName}' deprecation reason changed from '${args.oldEnumValueDeprecationReason}' to '${args.newEnumValueDeprecationReason}'`;
+  const oldReason = fmt(args.oldEnumValueDeprecationReason);
+  const newReason = fmt(args.newEnumValueDeprecationReason);
+  return `Enum value '${args.enumName}.${args.enumValueName}' deprecation reason changed from '${oldReason}' to '${newReason}'`;
 }
 
 export function enumValueDeprecationReasonChangedFromMeta(
@@ -134,7 +142,9 @@ export function enumValueDeprecationReasonChangedFromMeta(
     },
     type: ChangeType.EnumValueDeprecationReasonChanged,
     message: buildEnumValueDeprecationChangedMessage(args.meta),
-    path: [args.meta.enumName, args.meta.enumValueName].join('.'),
+    path: [args.meta.enumName, args.meta.enumValueName, `@${GraphQLDeprecatedDirective.name}`].join(
+      '.',
+    ),
     meta: args.meta,
   } as const;
 }
@@ -158,7 +168,8 @@ export function enumValueDeprecationReasonChanged(
 function buildEnumValueDeprecationReasonAddedMessage(
   args: EnumValueDeprecationReasonAddedChange['meta'],
 ) {
-  return `Enum value '${args.enumName}.${args.enumValueName}' was deprecated with reason '${args.addedValueDeprecationReason}'`;
+  const reason = fmt(args.addedValueDeprecationReason);
+  return `Enum value '${args.enumName}.${args.enumValueName}' was deprecated with reason '${reason}'`;
 }
 
 export function enumValueDeprecationReasonAddedFromMeta(
@@ -170,21 +181,23 @@ export function enumValueDeprecationReasonAddedFromMeta(
     },
     type: ChangeType.EnumValueDeprecationReasonAdded,
     message: buildEnumValueDeprecationReasonAddedMessage(args.meta),
-    path: [args.meta.enumName, args.meta.enumValueName].join('.'),
+    path: [args.meta.enumName, args.meta.enumValueName, `@${GraphQLDeprecatedDirective.name}`].join(
+      '.',
+    ),
     meta: args.meta,
   } as const;
 }
 
 export function enumValueDeprecationReasonAdded(
   newEnum: GraphQLEnumType,
-  oldValue: GraphQLEnumValue,
+  _oldValue: GraphQLEnumValue | null,
   newValue: GraphQLEnumValue,
 ): Change<typeof ChangeType.EnumValueDeprecationReasonAdded> {
   return enumValueDeprecationReasonAddedFromMeta({
     type: ChangeType.EnumValueDeprecationReasonAdded,
     meta: {
       enumName: newEnum.name,
-      enumValueName: oldValue.name,
+      enumValueName: newValue.name,
       addedValueDeprecationReason: newValue.deprecationReason ?? '',
     },
   });

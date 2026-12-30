@@ -106,6 +106,7 @@ export default createCommand<
       const silent = args.silent;
       const { headers, token } = parseGlobalArgs(args);
       const apolloFederation = args.federation || false;
+      const apolloFederationV2 = args.federationV2 || false;
       const aws = args.aws || false;
       const method = args.method?.toUpperCase() || 'POST';
 
@@ -117,6 +118,7 @@ export default createCommand<
           method,
         },
         apolloFederation,
+        apolloFederationV2,
         aws,
       );
       const documents = await loaders.loadDocuments(args.documents);
@@ -193,12 +195,28 @@ function renderCoverage(coverage: SchemaCoverage) {
       result: String(coverage.stats.numQueries > 0 ? coverage.stats.numQueries : '0'),
     },
     {
+      method: 'Covered Queries',
+      result: String(coverage.stats.numCoveredQueries > 0 ? coverage.stats.numCoveredQueries : '0'),
+    },
+    {
       method: 'Total Mutations',
       result: String(coverage.stats.numMutations > 0 ? coverage.stats.numMutations : '0'),
     },
     {
+      method: 'Covered Mutations',
+      result: String(
+        coverage.stats.numCoveredMutations > 0 ? coverage.stats.numCoveredMutations : '0',
+      ),
+    },
+    {
       method: 'Total Subscriptions',
       result: String(coverage.stats.numSubscriptions > 0 ? coverage.stats.numSubscriptions : '0'),
+    },
+    {
+      method: 'Covered Subscriptions',
+      result: String(
+        coverage.stats.numCoveredSubscriptions > 0 ? coverage.stats.numCoveredSubscriptions : '0',
+      ),
     },
   ];
   Logger.table(logStatsResult);

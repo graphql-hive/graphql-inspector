@@ -1,5 +1,72 @@
 # @graphql-inspector/commands
 
+## 8.0.0
+
+### Major Changes
+
+- [#3024](https://github.com/graphql-hive/graphql-inspector/pull/3024)
+  [`0df276c`](https://github.com/graphql-hive/graphql-inspector/commit/0df276ce544dc20a001aa80809d0735d9e91756a)
+  Thanks [@n1ru4l](https://github.com/n1ru4l)! - **BREAKING:** Update `@graphql-tools/*`
+  dependencies to their latest majors: `@graphql-tools/load@9`, `@graphql-tools/url-loader@10`,
+  `@graphql-tools/github-loader@10`, `@graphql-tools/{code,graphql,json}-file-loader@9`,
+  `@graphql-tools/git-loader@9` and `@graphql-tools/utils@13`. Update `graphql-yoga` (used by
+  `serve`) to v6.
+
+  **BREAKING:** These upstream releases require Node.js `>=22.18.0`, so `engines.node` is now
+  `>=22.18.0` for all packages (it previously still stated `>=18.0.0`, although Node.js 20 support
+  was already dropped).
+
+### Patch Changes
+
+- Updated dependencies
+  [[`0df276c`](https://github.com/graphql-hive/graphql-inspector/commit/0df276ce544dc20a001aa80809d0735d9e91756a)]:
+  - @graphql-inspector/config@6.0.0
+  - @graphql-inspector/loaders@6.0.0
+
+## 7.0.1
+
+### Patch Changes
+
+- [#2980](https://github.com/graphql-hive/graphql-inspector/pull/2980)
+  [`bc73368`](https://github.com/graphql-hive/graphql-inspector/commit/bc733682dc1e56df7cc8585e72f87790a4e2c145)
+  Thanks [@eddeee888](https://github.com/eddeee888)! - `mockCommand` accepts commands with typed
+  arguments, such as those returned by `createCommand`, without a type error.
+
+## 7.0.0
+
+### Major Changes
+
+- [#2965](https://github.com/graphql-hive/graphql-inspector/pull/2965)
+  [`f640d71`](https://github.com/graphql-hive/graphql-inspector/commit/f640d7126c7862b7ceeb88de6c17d8dd9df19397)
+  Thanks [@n1ru4l](https://github.com/n1ru4l)! - Add support for `graphql-js@17`.
+
+  **BREAKING** Drop support for Node.js 20
+
+  **BREAKING** Drop support for GraphQL 14 and 15
+
+### Patch Changes
+
+- Updated dependencies
+  [[`f640d71`](https://github.com/graphql-hive/graphql-inspector/commit/f640d7126c7862b7ceeb88de6c17d8dd9df19397)]:
+  - @graphql-inspector/loaders@5.0.0
+  - @graphql-inspector/config@5.0.0
+
+## 6.0.0
+
+### Minor Changes
+
+- [#2900](https://github.com/graphql-hive/graphql-inspector/pull/2900)
+  [`2fc8b25`](https://github.com/graphql-hive/graphql-inspector/commit/2fc8b254b425b63781b59c5913b7043a3f95c68a)
+  Thanks [@emileriksson](https://github.com/emileriksson)! - Apollo Federation v2 support.
+  Introduced built-in Federation v2 directives and a new CLI flag --federationV2 to enable
+  processing schemas that use them.
+
+### Patch Changes
+
+- Updated dependencies
+  [[`2fc8b25`](https://github.com/graphql-hive/graphql-inspector/commit/2fc8b254b425b63781b59c5913b7043a3f95c68a)]:
+  - @graphql-inspector/loaders@4.1.0
+
 ## 5.0.4
 
 ### Patch Changes

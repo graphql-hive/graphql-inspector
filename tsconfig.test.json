@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.build.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["vitest/globals"],
+    "tsBuildInfoFile": "dist/tsconfig.test.tsbuildinfo"
+  },
+  "include": ["packages/**/__tests__/**/*", "packages/testing/src"],
+  "exclude": ["**/dist", "**/node_modules/**", "packages/**/__tests__/**/assets"]
+}
