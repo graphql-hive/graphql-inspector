@@ -1,4 +1,4 @@
-FROM node:20-alpine AS build
+FROM node:24-alpine AS build
 ENV NODE_ENV=development
 ENV DISTDIR=/usr/local/share/graphql-inspector
 
@@ -6,11 +6,11 @@ WORKDIR /app
 
 COPY . .
 
-RUN npm install -g pnpm@9.12.3
+RUN npm install -g "$(node -p "require('./package.json').packageManager")"
 RUN pnpm install
 RUN pnpm build
 
-FROM node:20-alpine AS dist
+FROM node:24-alpine AS dist
 ENV NODE_ENV=production
 ENV DISTDIR=/usr/local/share/graphql-inspector
 
@@ -21,9 +21,10 @@ COPY --from=build /app/packages "${DISTDIR}/packages"
 COPY --from=build /app/package.json ${DISTDIR}
 COPY --from=build /app/pnpm-workspace.yaml ${DISTDIR}
 
-RUN npm install -g pnpm@9.12.3
-
 WORKDIR ${DISTDIR}
+
+RUN npm install -g "$(node -p "require('./package.json').packageManager")"
+
 RUN pnpm install --prod
 RUN pnpm store prune
 

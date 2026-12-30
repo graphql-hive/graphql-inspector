@@ -38,6 +38,7 @@ export interface GlobalArgs {
   leftHeader?: string[];
   rightHeader?: string[];
   federation?: boolean;
+  federationV2?: boolean;
   aws?: boolean;
   method?: string;
 }
@@ -78,6 +79,6 @@ export function parseGlobalArgs(args: GlobalArgs) {
   return { headers, leftHeaders, rightHeaders, token: args.token };
 }
 
-export function mockCommand(mod: Command, cmd: string) {
+export function mockCommand<U>(mod: Command<{}, U>, cmd: string) {
   return yargs(hideBin(process.argv)).command(mod).exitProcess(false).parseAsync(cmd);
 }

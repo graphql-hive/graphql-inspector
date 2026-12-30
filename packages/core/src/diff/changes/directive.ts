@@ -1,6 +1,6 @@
-import { DirectiveLocationEnum, GraphQLArgument, GraphQLDirective, isNonNullType } from 'graphql';
-import { safeChangeForInputValue } from '../../utils/graphql.js';
-import { safeString } from '../../utils/string.js';
+import { DirectiveLocation, GraphQLArgument, GraphQLDirective, isNonNullType } from 'graphql';
+import { getDefaultValue, hasDefaultValue, safeChangeForInputValue } from '../../utils/graphql.js';
+import { fmt, safeString } from '../../utils/string.js';
 import {
   Change,
   ChangeType,
@@ -15,10 +15,12 @@ import {
   DirectiveLocationAddedChange,
   DirectiveLocationRemovedChange,
   DirectiveRemovedChange,
+  DirectiveRepeatableAddedChange,
+  DirectiveRepeatableRemovedChange,
 } from './change.js';
 
 function buildDirectiveRemovedMessage(args: DirectiveRemovedChange['meta']): string {
-  return `Directive '${args.removedDirectiveName}' was removed`;
+  return `Directive '@${args.removedDirectiveName}' was removed`;
 }
 
 const directiveRemovedCriticalityBreakingReason = `A directive could be in use of a client application. Removing it could break the client application.`;
@@ -48,7 +50,7 @@ export function directiveRemoved(
 }
 
 function buildDirectiveAddedMessage(args: DirectiveAddedChange['meta']): string {
-  return `Directive '${args.addedDirectiveName}' was added`;
+  return `Directive '@${args.addedDirectiveName}' was added`;
 }
 
 export function directiveAddedFromMeta(args: DirectiveAddedChange) {
@@ -70,6 +72,9 @@ export function directiveAdded(
     type: ChangeType.DirectiveAdded,
     meta: {
       addedDirectiveName: directive.name,
+      addedDirectiveDescription: directive.description ?? null,
+      addedDirectiveLocations: directive.locations.map(l => String(l)),
+      addedDirectiveRepeatable: directive.isRepeatable,
     },
   });
 }
@@ -77,9 +82,13 @@ export function directiveAdded(
 function buildDirectiveDescriptionChangedMessage(
   args: DirectiveDescriptionChangedChange['meta'],
 ): string {
-  return `Directive '${args.directiveName}' description changed from '${
-    args.oldDirectiveDescription ?? 'undefined'
-  }' to '${args.newDirectiveDescription ?? 'undefined'}'`;
+  if (args.oldDirectiveDescription === null && args.newDirectiveDescription !== null) {
+    return `Directive '@${args.directiveName}' description '${fmt(args.newDirectiveDescription)}' was added`;
+  }
+  if (args.newDirectiveDescription === null && args.oldDirectiveDescription !== null) {
+    return `Directive '@${args.directiveName}' description '${fmt(args.oldDirectiveDescription)}' was removed`;
+  }
+  return `Directive '@${args.directiveName}' description changed from '${fmt(args.oldDirectiveDescription ?? '')}' to '${fmt(args.newDirectiveDescription ?? '')}'`;
 }
 
 export function directiveDescriptionChangedFromMeta(args: DirectiveDescriptionChangedChange) {
@@ -95,21 +104,79 @@ export function directiveDescriptionChangedFromMeta(args: DirectiveDescriptionCh
 }
 
 export function directiveDescriptionChanged(
-  oldDirective: GraphQLDirective,
+  oldDirective: GraphQLDirective | null,
   newDirective: GraphQLDirective,
 ): Change<typeof ChangeType.DirectiveDescriptionChanged> {
   return directiveDescriptionChangedFromMeta({
     type: ChangeType.DirectiveDescriptionChanged,
     meta: {
-      directiveName: oldDirective.name,
-      oldDirectiveDescription: oldDirective.description ?? null,
+      directiveName: newDirective.name,
+      oldDirectiveDescription: oldDirective?.description ?? null,
       newDirectiveDescription: newDirective.description ?? null,
     },
   });
 }
 
+function buildDirectiveRepeatableAddedMessage(
+  args: DirectiveRepeatableAddedChange['meta'],
+): string {
+  return `Directive '@${args.directiveName}' added repeatable.`;
+}
+
+export function directiveRepeatableAddedFromMeta(
+  args: DirectiveRepeatableAddedChange,
+): Change<typeof ChangeType.DirectiveRepeatableAdded> {
+  return {
+    criticality: {
+      level: CriticalityLevel.NonBreaking,
+    },
+    type: ChangeType.DirectiveRepeatableAdded,
+    message: buildDirectiveRepeatableAddedMessage(args.meta),
+    path: `@${args.meta.directiveName}`,
+    meta: args.meta,
+  } as const;
+}
+
+export function directiveRepeatableAdded(directive: GraphQLDirective) {
+  return directiveRepeatableAddedFromMeta({
+    type: ChangeType.DirectiveRepeatableAdded,
+    meta: {
+      directiveName: directive.name,
+    },
+  });
+}
+
+function buildDirectiveRepeatableRemovedMessage(
+  args: DirectiveRepeatableAddedChange['meta'],
+): string {
+  return `Directive '@${args.directiveName}' removed repeatable.`;
+}
+
+export function directiveRepeatableRemovedFromMeta(
+  args: DirectiveRepeatableRemovedChange,
+): Change<typeof ChangeType.DirectiveRepeatableRemoved> {
+  return {
+    criticality: {
+      level: CriticalityLevel.Dangerous,
+    },
+    type: ChangeType.DirectiveRepeatableRemoved,
+    message: buildDirectiveRepeatableRemovedMessage(args.meta),
+    path: `@${args.meta.directiveName}`,
+    meta: args.meta,
+  } as const;
+}
+
+export function directiveRepeatableRemoved(directive: GraphQLDirective) {
+  return directiveRepeatableRemovedFromMeta({
+    type: ChangeType.DirectiveRepeatableRemoved,
+    meta: {
+      directiveName: directive.name,
+    },
+  });
+}
+
 function buildDirectiveLocationAddedMessage(args: DirectiveLocationAddedChange['meta']): string {
-  return `Location '${args.addedDirectiveLocation}' was added to directive '${args.directiveName}'`;
+  return `Location '${args.addedDirectiveLocation}' was added to directive '@${args.directiveName}'`;
 }
 
 export function directiveLocationAddedFromMeta(args: DirectiveLocationAddedChange) {
@@ -126,13 +193,13 @@ export function directiveLocationAddedFromMeta(args: DirectiveLocationAddedChang
 
 export function directiveLocationAdded(
   directive: GraphQLDirective,
-  location: DirectiveLocationEnum,
+  location: DirectiveLocation,
 ): Change<typeof ChangeType.DirectiveLocationAdded> {
   return directiveLocationAddedFromMeta({
     type: ChangeType.DirectiveLocationAdded,
     meta: {
       directiveName: directive.name,
-      addedDirectiveLocation: location.toString(),
+      addedDirectiveLocation: String(location),
     },
   });
 }
@@ -140,7 +207,7 @@ export function directiveLocationAdded(
 function buildDirectiveLocationRemovedMessage(
   args: DirectiveLocationRemovedChange['meta'],
 ): string {
-  return `Location '${args.removedDirectiveLocation}' was removed from directive '${args.directiveName}'`;
+  return `Location '${args.removedDirectiveLocation}' was removed from directive '@${args.directiveName}'`;
 }
 
 const directiveLocationRemovedBreakingReason = `A directive could be in use of a client application. Removing it could break the client application.`;
@@ -160,7 +227,7 @@ export function directiveLocationRemovedFromMeta(args: DirectiveLocationRemovedC
 
 export function directiveLocationRemoved(
   directive: GraphQLDirective,
-  location: DirectiveLocationEnum,
+  location: DirectiveLocation,
 ): Change<typeof ChangeType.DirectiveLocationRemoved> {
   return directiveLocationRemovedFromMeta({
     type: ChangeType.DirectiveLocationRemoved,
@@ -171,22 +238,36 @@ export function directiveLocationRemoved(
   });
 }
 
-const directiveArgumentAddedBreakingReason = `A directive could be in use of a client application. Adding a non-nullable argument will break those clients.`;
-const directiveArgumentNonBreakingReason = `A directive could be in use of a client application. Adding a non-nullable argument will break those clients.`;
+const directiveArgumentAddedBreakingReason = `A directive could be in use of a client application. Adding a non-nullable argument without a default value will break those clients.`;
+const directiveArgumentAddedDangerousReason = `A directive could be in use of a client application. Adding an argument with a default value will not break those clients, but existing usages now receive the default value, which may change runtime behaviour.`;
+const directiveArgumentNonBreakingReason = `A directive could be in use of a client application. Adding a nullable argument without a default value will not break those clients.`;
+const directiveArgumentNewReason = `Refer to the directive usage for the breaking status. If the directive is new and therefore unused, then adding an argument does not risk breaking clients.`;
 
 export function directiveArgumentAddedFromMeta(args: DirectiveArgumentAddedChange) {
+  const hasDefaultValue = args.meta.addedDirectiveDefaultValue !== undefined;
+
   return {
-    criticality: args.meta.addedDirectiveArgumentTypeIsNonNull
+    criticality: args.meta.addedToNewDirective
       ? {
-          level: CriticalityLevel.Breaking,
-          reason: directiveArgumentAddedBreakingReason,
-        }
-      : {
           level: CriticalityLevel.NonBreaking,
-          reason: directiveArgumentNonBreakingReason,
-        },
+          reason: directiveArgumentNewReason,
+        }
+      : args.meta.addedDirectiveArgumentTypeIsNonNull && !hasDefaultValue
+        ? {
+            level: CriticalityLevel.Breaking,
+            reason: directiveArgumentAddedBreakingReason,
+          }
+        : hasDefaultValue
+          ? {
+              level: CriticalityLevel.Dangerous,
+              reason: directiveArgumentAddedDangerousReason,
+            }
+          : {
+              level: CriticalityLevel.NonBreaking,
+              reason: directiveArgumentNonBreakingReason,
+            },
     type: ChangeType.DirectiveArgumentAdded,
-    message: `Argument '${args.meta.addedDirectiveArgumentName}' was added to directive '${args.meta.directiveName}'`,
+    message: `Argument '@${args.meta.directiveName}(${args.meta.addedDirectiveArgumentName}:)' was added`,
     path: `@${args.meta.directiveName}`,
     meta: args.meta,
   } as const;
@@ -195,13 +276,20 @@ export function directiveArgumentAddedFromMeta(args: DirectiveArgumentAddedChang
 export function directiveArgumentAdded(
   directive: GraphQLDirective,
   arg: GraphQLArgument,
+  addedToNewDirective: boolean,
 ): Change<typeof ChangeType.DirectiveArgumentAdded> {
   return directiveArgumentAddedFromMeta({
     type: ChangeType.DirectiveArgumentAdded,
     meta: {
       directiveName: directive.name,
       addedDirectiveArgumentName: arg.name,
+      addedDirectiveArgumentType: arg.type.toString(),
+      addedDirectiveDefaultValue: hasDefaultValue(arg)
+        ? safeString(getDefaultValue(arg))
+        : undefined,
       addedDirectiveArgumentTypeIsNonNull: isNonNullType(arg.type),
+      addedDirectiveArgumentDescription: arg.description ?? undefined,
+      addedToNewDirective,
     },
   });
 }
@@ -209,7 +297,7 @@ export function directiveArgumentAdded(
 function buildDirectiveArgumentRemovedMessage(
   args: DirectiveArgumentRemovedChange['meta'],
 ): string {
-  return `Argument '${args.removedDirectiveArgumentName}' was removed from directive '${args.directiveName}'`;
+  return `Argument '@${args.directiveName}(${args.removedDirectiveArgumentName}:)' was removed`;
 }
 
 const directiveArgumentRemovedBreakingReason = `A directive argument could be in use of a client application. Removing the argument can break client applications.`;
@@ -243,7 +331,19 @@ export function directiveArgumentRemoved(
 function buildDirectiveArgumentDescriptionChangedMessage(
   args: DirectiveArgumentDescriptionChangedChange['meta'],
 ): string {
-  return `Description for argument '${args.directiveArgumentName}' on directive '${args.directiveName}' changed from '${args.oldDirectiveArgumentDescription}' to '${args.newDirectiveArgumentDescription}'`;
+  if (
+    args.oldDirectiveArgumentDescription === null &&
+    args.newDirectiveArgumentDescription !== null
+  ) {
+    return `Argument '@${args.directiveName}(${args.directiveArgumentName}:)' description '${fmt(args.newDirectiveArgumentDescription)}' was added`;
+  }
+  if (
+    args.newDirectiveArgumentDescription === null &&
+    args.oldDirectiveArgumentDescription !== null
+  ) {
+    return `Argument '@${args.directiveName}(${args.directiveArgumentName}:)' description '${fmt(args.oldDirectiveArgumentDescription)}' was removed`;
+  }
+  return `Argument '@${args.directiveName}(${args.directiveArgumentName}:)' description changed from '${fmt(args.oldDirectiveArgumentDescription ?? '')}' to '${fmt(args.newDirectiveArgumentDescription ?? '')}'`;
 }
 
 export function directiveArgumentDescriptionChangedFromMeta(
@@ -262,15 +362,15 @@ export function directiveArgumentDescriptionChangedFromMeta(
 
 export function directiveArgumentDescriptionChanged(
   directive: GraphQLDirective,
-  oldArg: GraphQLArgument,
+  oldArg: GraphQLArgument | null,
   newArg: GraphQLArgument,
 ): Change<typeof ChangeType.DirectiveArgumentDescriptionChanged> {
   return directiveArgumentDescriptionChangedFromMeta({
     type: ChangeType.DirectiveArgumentDescriptionChanged,
     meta: {
       directiveName: directive.name,
-      directiveArgumentName: oldArg.name,
-      oldDirectiveArgumentDescription: oldArg.description ?? null,
+      directiveArgumentName: newArg.name,
+      oldDirectiveArgumentDescription: oldArg?.description ?? null,
       newDirectiveArgumentDescription: newArg.description ?? null,
     },
   });
@@ -280,8 +380,8 @@ function buildDirectiveArgumentDefaultValueChanged(
   args: DirectiveArgumentDefaultValueChangedChange['meta'],
 ): string {
   return args.oldDirectiveArgumentDefaultValue === undefined
-    ? `Default value '${args.newDirectiveArgumentDefaultValue}' was added to argument '${args.directiveArgumentName}' on directive '${args.directiveName}'`
-    : `Default value for argument '${args.directiveArgumentName}' on directive '${args.directiveName}' changed from '${args.oldDirectiveArgumentDefaultValue}' to '${args.newDirectiveArgumentDefaultValue}'`;
+    ? `Argument '@${args.directiveName}(${args.directiveArgumentName}:)' default value '${args.newDirectiveArgumentDefaultValue}' was added`
+    : `Argument '@${args.directiveName}(${args.directiveArgumentName}:)' default value changed from '${args.oldDirectiveArgumentDefaultValue}' to '${args.newDirectiveArgumentDefaultValue}'`;
 }
 
 const directiveArgumentDefaultValueChangedDangerousReason =
@@ -304,18 +404,21 @@ export function directiveArgumentDefaultValueChangedFromMeta(
 
 export function directiveArgumentDefaultValueChanged(
   directive: GraphQLDirective,
-  oldArg: GraphQLArgument,
+  oldArg: GraphQLArgument | null,
   newArg: GraphQLArgument,
 ): Change<typeof ChangeType.DirectiveArgumentDefaultValueChanged> {
   const meta: DirectiveArgumentDefaultValueChangedChange['meta'] = {
     directiveName: directive.name,
-    directiveArgumentName: oldArg.name,
+    directiveArgumentName: newArg.name,
   };
-  if (oldArg.defaultValue !== undefined) {
-    meta.oldDirectiveArgumentDefaultValue = safeString(oldArg.defaultValue);
+  const oldDefaultValue = oldArg === null ? undefined : getDefaultValue(oldArg);
+  const newDefaultValue = getDefaultValue(newArg);
+
+  if (oldDefaultValue !== undefined) {
+    meta.oldDirectiveArgumentDefaultValue = safeString(oldDefaultValue);
   }
-  if (newArg.defaultValue !== undefined) {
-    meta.newDirectiveArgumentDefaultValue = safeString(newArg.defaultValue);
+  if (newDefaultValue !== undefined) {
+    meta.newDirectiveArgumentDefaultValue = safeString(newDefaultValue);
   }
 
   return directiveArgumentDefaultValueChangedFromMeta({
@@ -327,7 +430,7 @@ export function directiveArgumentDefaultValueChanged(
 function buildDirectiveArgumentTypeChangedMessage(
   args: DirectiveArgumentTypeChangedChange,
 ): string {
-  return `Type for argument '${args.meta.directiveArgumentName}' on directive '${args.meta.directiveName}' changed from '${args.meta.oldDirectiveArgumentType}' to '${args.meta.newDirectiveArgumentType}'`;
+  return `Argument '@${args.meta.directiveName}(${args.meta.directiveArgumentName}:)' changed type from '${args.meta.oldDirectiveArgumentType}' to '${args.meta.newDirectiveArgumentType}'`;
 }
 
 const directiveArgumentTypeChangedNonBreakingReason =
@@ -359,8 +462,8 @@ export function directiveArgumentTypeChanged(
     type: ChangeType.DirectiveArgumentTypeChanged,
     meta: {
       directiveName: directive.name,
-      directiveArgumentName: oldArg.name,
-      oldDirectiveArgumentType: oldArg.type.toString(),
+      directiveArgumentName: newArg.name,
+      oldDirectiveArgumentType: oldArg?.type.toString() ?? '',
       newDirectiveArgumentType: newArg.type.toString(),
       isSafeDirectiveArgumentTypeChange: safeChangeForInputValue(oldArg.type, newArg.type),
     },

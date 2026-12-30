@@ -32,24 +32,40 @@ export async function handler(input: {
     ? resolveCompletionHandler(input.onComplete)
     : failOnBreakingChanges;
 
-  const rules = input.rules
-    ? input.rules
-        .filter(isString)
-        .map((name): Rule => {
-          const rule = resolveRule(name);
+  let verboseChanges = false;
+  const rules = (
+    await Promise.all(
+      [...(input.rules ?? [])].filter(isString).map(async (name): Promise<Rule | undefined> => {
+        if (name === 'verboseChanges') {
+          verboseChanges = true;
+          return;
+        }
 
-          if (!rule) {
-            throw new Error(`Rule '${name}' does not exist!\n`);
-          }
+        const rule = await resolveRule(name);
 
-          return rule;
-        })
-        .filter(f => f)
-    : [];
+        if (!rule) {
+          throw new Error(`Rule '${name}' does not exist!\n`);
+        }
 
-  const changes = await diffSchema(input.oldSchema, input.newSchema, rules, {
-    checkUsage: input.onUsage ? resolveUsageHandler(input.onUsage) : undefined,
-  });
+        return rule;
+      }),
+    )
+  ).filter((f): f is NonNullable<typeof f> => !!f);
+  if (!verboseChanges) {
+    rules.push(DiffRule.simplifyChanges);
+  }
+
+  const changes = await diffSchema(
+    input.oldSchema,
+    input.newSchema,
+    rules,
+    {
+      checkUsage: input.onUsage ? resolveUsageHandler(input.onUsage) : undefined,
+    },
+    {
+      onWarning: warning => Logger.warn(warning.message),
+    },
+  );
 
   if (changes.length === 0) {
     Logger.success('No changes detected');
@@ -130,6 +146,7 @@ export default createCommand<
         const oldSchemaPointer = args.oldSchema;
         const newSchemaPointer = args.newSchema;
         const apolloFederation = args.federation || false;
+        const apolloFederationV2 = args.federationV2 || false;
         const aws = args.aws || false;
         const method = args.method?.toUpperCase() || 'POST';
         const { headers, leftHeaders, rightHeaders, token } = parseGlobalArgs(args);
@@ -151,6 +168,7 @@ export default createCommand<
             method,
           },
           apolloFederation,
+          apolloFederationV2,
           aws,
         );
         const newSchema = await loaders.loadSchema(
@@ -161,6 +179,7 @@ export default createCommand<
             method,
           },
           apolloFederation,
+          apolloFederationV2,
           aws,
         );
 
@@ -223,10 +242,10 @@ function reportNonBreakingChanges(changes: Change[]) {
   }
 }
 
-function resolveRule(name: string): Rule | undefined {
+async function resolveRule(name: string): Promise<Rule | undefined> {
   const filepath = ensureAbsolute(name);
   if (existsSync(filepath)) {
-    return require(filepath);
+    return (await import(filepath)).default;
   }
 
   return DiffRule[name as keyof typeof DiffRule];
