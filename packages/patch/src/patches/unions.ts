@@ -22,8 +22,7 @@ export function unionMemberAdded(
     return;
   }
   const union = nodeByPath.get(parentPath(change.path)) as
-    | (ASTNode & { types?: NamedTypeNode[] })
-    | undefined;
+    (ASTNode & { types?: NamedTypeNode[] }) | undefined;
   if (!union) {
     config.onError(
       new ChangedAncestorCoordinateNotFoundError(
@@ -63,8 +62,7 @@ export function unionMemberRemoved(
     return;
   }
   const union = nodeByPath.get(parentPath(change.path)) as
-    | (ASTNode & { types?: NamedTypeNode[] })
-    | undefined;
+    (ASTNode & { types?: NamedTypeNode[] }) | undefined;
   if (!union) {
     config.onError(
       new DeletedAncestorCoordinateNotFoundError(

@@ -109,9 +109,7 @@ function resolveArgument(argName: string, field: FieldDefinitionNode) {
 function resolveFieldDefinition(
   path: string[],
   definition:
-    | InterfaceTypeDefinitionNode
-    | InputObjectTypeDefinitionNode
-    | ObjectTypeDefinitionNode,
+    InterfaceTypeDefinitionNode | InputObjectTypeDefinitionNode | ObjectTypeDefinitionNode,
 ): Node {
   const [fieldName, argName] = path;
 

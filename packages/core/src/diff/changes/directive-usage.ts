@@ -133,8 +133,7 @@ type KindToPayload = {
       type: GraphQLInputObjectType;
     };
     change:
-      | DirectiveUsageArgumentDefinitionAddedChange
-      | DirectiveUsageArgumentDefinitionRemovedChange;
+      DirectiveUsageArgumentDefinitionAddedChange | DirectiveUsageArgumentDefinitionRemovedChange;
   };
   [Kind.ARGUMENT]: {
     input: {
@@ -143,8 +142,7 @@ type KindToPayload = {
       argument: GraphQLArgument;
     };
     change:
-      | DirectiveUsageArgumentDefinitionAddedChange
-      | DirectiveUsageArgumentDefinitionRemovedChange;
+      DirectiveUsageArgumentDefinitionAddedChange | DirectiveUsageArgumentDefinitionRemovedChange;
   };
 };
 

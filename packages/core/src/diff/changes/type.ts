@@ -72,8 +72,7 @@ function addedTypeMeta(type: GraphQLNamedType): TypeAddedChange['meta'] {
   if (isObjectType(type) || isInterfaceType(type)) {
     return {
       addedTypeKind: getKind(type) as any as
-        | Kind.INTERFACE_TYPE_DEFINITION
-        | Kind.OBJECT_TYPE_DEFINITION,
+        Kind.INTERFACE_TYPE_DEFINITION | Kind.OBJECT_TYPE_DEFINITION,
       addedTypeName: type.name,
     };
   }

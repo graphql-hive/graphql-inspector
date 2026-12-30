@@ -35,8 +35,7 @@ import { findNamedNode, parentPath } from '../utils.js';
  * applied.
  */
 type DeprecationAdded =
-  | typeof ChangeType.FieldArgumentDeprecationAdded
-  | typeof ChangeType.InputFieldDeprecationAdded;
+  typeof ChangeType.FieldArgumentDeprecationAdded | typeof ChangeType.InputFieldDeprecationAdded;
 type DeprecationRemoved =
   | typeof ChangeType.FieldArgumentDeprecationRemoved
   | typeof ChangeType.InputFieldDeprecationRemoved;

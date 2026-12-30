@@ -88,8 +88,7 @@ function directiveUsageDefinitionAdded(
   }
 
   const parentNode = nodeByPath.get(parentPath(change.path)) as
-    | { kind: Kind; directives?: DirectiveNode[] }
-    | undefined;
+    { kind: Kind; directives?: DirectiveNode[] } | undefined;
   if (!parentNode) {
     config.onError(
       new ChangedAncestorCoordinateNotFoundError(
@@ -270,8 +269,7 @@ function directiveUsageDefinitionRemoved(
   }
 
   const parentNode = nodeByPath.get(parentPath(change.path)) as
-    | { kind: Kind; directives?: DirectiveNode[] }
-    | undefined;
+    { kind: Kind; directives?: DirectiveNode[] } | undefined;
   if (!parentNode) {
     config.onError(
       new DeletedAncestorCoordinateNotFoundError(
@@ -543,8 +541,7 @@ export function directiveUsageArgumentAdded(
   }
   // Must use double parentPath b/c the path is referencing the argument
   const parentNode = nodeByPath.get(parentPath(parentPath(change.path))) as
-    | { kind: Kind; directives?: DirectiveNode[] }
-    | undefined;
+    { kind: Kind; directives?: DirectiveNode[] } | undefined;
   const directiveNode = findNthDirective(
     parentNode?.directives ?? [],
     change.meta.directiveName,
@@ -616,8 +613,7 @@ export function directiveUsageArgumentRemoved(
   }
   // Must use double parentPath b/c the path is referencing the argument
   const parentNode = nodeByPath.get(parentPath(parentPath(change.path))) as
-    | { kind: Kind; directives?: DirectiveNode[] }
-    | undefined;
+    { kind: Kind; directives?: DirectiveNode[] } | undefined;
 
   const directiveNode = findNthDirective(
     parentNode?.directives ?? [],
