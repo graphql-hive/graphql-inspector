@@ -1,5 +1,248 @@
 # @graphql-inspector/cli
 
+## 8.0.1
+
+### Patch Changes
+
+- [#3027](https://github.com/graphql-hive/graphql-inspector/pull/3027)
+  [`d1ced43`](https://github.com/graphql-hive/graphql-inspector/commit/d1ced434333774d052a4ebe270fc427259aa8e6e)
+  Thanks [@jdolle](https://github.com/jdolle)! - Update dependencies to patched versions to resolve
+  security advisories. No major versions changed.
+
+  - `@graphql-inspector/action`: `js-yaml` `^4.3.2` (from `^4.1.1`), `@actions/core` `^1.11.1` (from
+    `^1.10.1`) and `@actions/github` `^6.0.1` (from `^6.0.0`). `@actions/github@6.0.0` used `undici`
+    without declaring it as a dependency, so the version it loaded depended on how the package
+    manager hoisted it; `6.0.1` declares it.
+  - `@graphql-inspector/cli`: `@babel/core` `^7.29.6` (from `^7.26.10`).
+
+## 8.0.0
+
+### Major Changes
+
+- [#3024](https://github.com/graphql-hive/graphql-inspector/pull/3024)
+  [`0df276c`](https://github.com/graphql-hive/graphql-inspector/commit/0df276ce544dc20a001aa80809d0735d9e91756a)
+  Thanks [@n1ru4l](https://github.com/n1ru4l)! - **BREAKING:** Update `@graphql-tools/*`
+  dependencies to their latest majors: `@graphql-tools/load@9`, `@graphql-tools/url-loader@10`,
+  `@graphql-tools/github-loader@10`, `@graphql-tools/{code,graphql,json}-file-loader@9`,
+  `@graphql-tools/git-loader@9` and `@graphql-tools/utils@13`. Update `graphql-yoga` (used by
+  `serve`) to v6.
+
+  **BREAKING:** These upstream releases require Node.js `>=22.18.0`, so `engines.node` is now
+  `>=22.18.0` for all packages (it previously still stated `>=18.0.0`, although Node.js 20 support
+  was already dropped).
+
+### Patch Changes
+
+- Updated dependencies
+  [[`0df276c`](https://github.com/graphql-hive/graphql-inspector/commit/0df276ce544dc20a001aa80809d0735d9e91756a)]:
+  - @graphql-inspector/audit-command@7.0.0
+  - @graphql-inspector/code-loader@7.0.0
+  - @graphql-inspector/commands@8.0.0
+  - @graphql-inspector/config@6.0.0
+  - @graphql-inspector/coverage-command@8.0.0
+  - @graphql-inspector/diff-command@8.0.0
+  - @graphql-inspector/docs-command@7.0.0
+  - @graphql-inspector/git-loader@7.0.0
+  - @graphql-inspector/github-loader@7.0.0
+  - @graphql-inspector/graphql-loader@7.0.0
+  - @graphql-inspector/introspect-command@7.0.0
+  - @graphql-inspector/json-loader@7.0.0
+  - @graphql-inspector/loaders@6.0.0
+  - @graphql-inspector/serve-command@7.0.0
+  - @graphql-inspector/similar-command@7.0.0
+  - @graphql-inspector/url-loader@7.0.0
+  - @graphql-inspector/validate-command@7.0.0
+
+## 7.0.11
+
+### Patch Changes
+
+- [#3013](https://github.com/graphql-hive/graphql-inspector/pull/3013)
+  [`eaf325b`](https://github.com/graphql-hive/graphql-inspector/commit/eaf325b0d2831d29b154d1c61344e12c8e66540c)
+  Thanks [@eddeee888](https://github.com/eddeee888)! - Fix the Docker image crashing on startup with
+  a missing `code-loader` module. The CLI now imports its loaders and commands statically instead of
+  resolving them by name at runtime, so they are always bundled and found regardless of the package
+  manager's `node_modules` layout.
+
+- Updated dependencies []:
+  - @graphql-inspector/audit-command@6.0.11
+  - @graphql-inspector/coverage-command@7.0.11
+  - @graphql-inspector/diff-command@7.0.11
+  - @graphql-inspector/introspect-command@6.0.11
+  - @graphql-inspector/similar-command@6.0.11
+  - @graphql-inspector/validate-command@6.0.11
+
+## 7.0.10
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-inspector/audit-command@6.0.10
+  - @graphql-inspector/coverage-command@7.0.10
+  - @graphql-inspector/diff-command@7.0.10
+  - @graphql-inspector/introspect-command@6.0.10
+  - @graphql-inspector/similar-command@6.0.10
+  - @graphql-inspector/validate-command@6.0.10
+
+## 7.0.9
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-inspector/audit-command@6.0.9
+  - @graphql-inspector/coverage-command@7.0.9
+  - @graphql-inspector/diff-command@7.0.9
+  - @graphql-inspector/introspect-command@6.0.9
+  - @graphql-inspector/similar-command@6.0.9
+  - @graphql-inspector/validate-command@6.0.9
+
+## 7.0.8
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-inspector/audit-command@6.0.8
+  - @graphql-inspector/coverage-command@7.0.8
+  - @graphql-inspector/diff-command@7.0.8
+  - @graphql-inspector/introspect-command@6.0.8
+  - @graphql-inspector/similar-command@6.0.8
+  - @graphql-inspector/validate-command@6.0.8
+
+## 7.0.7
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-inspector/audit-command@6.0.7
+  - @graphql-inspector/coverage-command@7.0.7
+  - @graphql-inspector/diff-command@7.0.7
+  - @graphql-inspector/introspect-command@6.0.7
+  - @graphql-inspector/similar-command@6.0.7
+  - @graphql-inspector/validate-command@6.0.7
+
+## 7.0.6
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-inspector/audit-command@6.0.6
+  - @graphql-inspector/coverage-command@7.0.6
+  - @graphql-inspector/diff-command@7.0.6
+  - @graphql-inspector/introspect-command@6.0.6
+  - @graphql-inspector/similar-command@6.0.6
+  - @graphql-inspector/validate-command@6.0.6
+
+## 7.0.5
+
+### Patch Changes
+
+- Updated dependencies
+  [[`6a147fc`](https://github.com/graphql-hive/graphql-inspector/commit/6a147fcb9670e4805544e78059bacf1f7678b798)]:
+  - @graphql-inspector/diff-command@7.0.5
+  - @graphql-inspector/audit-command@6.0.5
+  - @graphql-inspector/coverage-command@7.0.5
+  - @graphql-inspector/introspect-command@6.0.5
+  - @graphql-inspector/similar-command@6.0.5
+  - @graphql-inspector/validate-command@6.0.5
+
+## 7.0.4
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-inspector/audit-command@6.0.4
+  - @graphql-inspector/coverage-command@7.0.4
+  - @graphql-inspector/diff-command@7.0.4
+  - @graphql-inspector/introspect-command@6.0.4
+  - @graphql-inspector/similar-command@6.0.4
+  - @graphql-inspector/validate-command@6.0.4
+
+## 7.0.3
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-inspector/audit-command@6.0.3
+  - @graphql-inspector/coverage-command@7.0.3
+  - @graphql-inspector/diff-command@7.0.3
+  - @graphql-inspector/introspect-command@6.0.3
+  - @graphql-inspector/similar-command@6.0.3
+  - @graphql-inspector/validate-command@6.0.3
+
+## 7.0.2
+
+### Patch Changes
+
+- Updated dependencies
+  [[`bc73368`](https://github.com/graphql-hive/graphql-inspector/commit/bc733682dc1e56df7cc8585e72f87790a4e2c145)]:
+  - @graphql-inspector/commands@7.0.1
+  - @graphql-inspector/audit-command@6.0.2
+  - @graphql-inspector/coverage-command@7.0.2
+  - @graphql-inspector/diff-command@7.0.2
+  - @graphql-inspector/docs-command@6.0.1
+  - @graphql-inspector/introspect-command@6.0.2
+  - @graphql-inspector/serve-command@6.0.1
+  - @graphql-inspector/similar-command@6.0.2
+  - @graphql-inspector/validate-command@6.0.2
+
+## 7.0.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-inspector/audit-command@6.0.1
+  - @graphql-inspector/coverage-command@7.0.1
+  - @graphql-inspector/diff-command@7.0.1
+  - @graphql-inspector/introspect-command@6.0.1
+  - @graphql-inspector/similar-command@6.0.1
+  - @graphql-inspector/validate-command@6.0.1
+
+## 7.0.0
+
+### Major Changes
+
+- [#2965](https://github.com/graphql-hive/graphql-inspector/pull/2965)
+  [`f640d71`](https://github.com/graphql-hive/graphql-inspector/commit/f640d7126c7862b7ceeb88de6c17d8dd9df19397)
+  Thanks [@n1ru4l](https://github.com/n1ru4l)! - Add support for `graphql-js@17`.
+
+  **BREAKING** Drop support for Node.js 20
+
+  **BREAKING** Drop support for GraphQL 14 and 15
+
+### Patch Changes
+
+- Updated dependencies
+  [[`f640d71`](https://github.com/graphql-hive/graphql-inspector/commit/f640d7126c7862b7ceeb88de6c17d8dd9df19397)]:
+  - @graphql-inspector/introspect-command@6.0.0
+  - @graphql-inspector/commands@7.0.0
+  - @graphql-inspector/coverage-command@7.0.0
+  - @graphql-inspector/validate-command@6.0.0
+  - @graphql-inspector/similar-command@6.0.0
+  - @graphql-inspector/graphql-loader@6.0.0
+  - @graphql-inspector/loaders@5.0.0
+  - @graphql-inspector/audit-command@6.0.0
+  - @graphql-inspector/serve-command@6.0.0
+  - @graphql-inspector/github-loader@6.0.0
+  - @graphql-inspector/diff-command@7.0.0
+  - @graphql-inspector/docs-command@6.0.0
+  - @graphql-inspector/code-loader@6.0.0
+  - @graphql-inspector/json-loader@6.0.0
+  - @graphql-inspector/git-loader@6.0.0
+  - @graphql-inspector/url-loader@6.0.0
+  - @graphql-inspector/config@5.0.0
+
+## 6.0.8
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-inspector/audit-command@5.0.20
+  - @graphql-inspector/coverage-command@6.1.14
+  - @graphql-inspector/diff-command@6.0.8
+  - @graphql-inspector/introspect-command@5.0.20
+  - @graphql-inspector/similar-command@5.0.20
+  - @graphql-inspector/validate-command@5.0.20
+
 ## 6.0.7
 
 ### Patch Changes
