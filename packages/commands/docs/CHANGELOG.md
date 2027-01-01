@@ -1,5 +1,16 @@
 # @graphql-inspector/docs-command
 
+## 7.0.1
+
+### Patch Changes
+
+- [#2768](https://github.com/graphql-hive/graphql-inspector/pull/2768)
+  [`04a1846`](https://github.com/graphql-hive/graphql-inspector/commit/04a18468d064be8d414f428f3256c69f9f2c0058)
+  Thanks [@renovate](https://github.com/apps/renovate)! - dependencies updates:
+
+  - Updated dependency [`open@^10.2.0` ↗︎](https://www.npmjs.com/package/open/v/10.2.0) (from
+    `^8.4.2`, in `dependencies`)
+
 ## 7.0.0
 
 ### Major Changes
@@ -112,8 +123,8 @@
   [`533ebfd4`](https://github.com/kamilkisiela/graphql-inspector/commit/533ebfd43a3b66dc55ff0789ae5b574e3802de11)
   Thanks [@TuvalSimha](https://github.com/TuvalSimha)! - dependencies updates:
 
-  - Updated dependency [`tslib@2.6.2` ↗︎](https://www.npmjs.com/package/tslib/v/2.6.2) (from
-    `2.6.0`, in `dependencies`)
+  - Updated dependency [`tslib@2.6.2` ↗︎](https://www.npmjs.com/package/tslib/v/2.6.2) (from `2.6.0`,
+    in `dependencies`)
 
 - [#2638](https://github.com/kamilkisiela/graphql-inspector/pull/2638)
   [`533ebfd4`](https://github.com/kamilkisiela/graphql-inspector/commit/533ebfd43a3b66dc55ff0789ae5b574e3802de11)
@@ -132,8 +143,8 @@
   [`bed4c437`](https://github.com/kamilkisiela/graphql-inspector/commit/bed4c4375ce1b9012ee57cb56e5472df97ea8734)
   Thanks [@TuvalSimha](https://github.com/TuvalSimha)! - dependencies updates:
 
-  - Updated dependency [`tslib@2.6.0` ↗︎](https://www.npmjs.com/package/tslib/v/2.6.0) (from
-    `2.5.3`, in `dependencies`)
+  - Updated dependency [`tslib@2.6.0` ↗︎](https://www.npmjs.com/package/tslib/v/2.6.0) (from `2.5.3`,
+    in `dependencies`)
 
 - [#2569](https://github.com/kamilkisiela/graphql-inspector/pull/2569)
   [`bed4c437`](https://github.com/kamilkisiela/graphql-inspector/commit/bed4c4375ce1b9012ee57cb56e5472df97ea8734)
@@ -166,8 +177,8 @@
 - [#2510](https://github.com/kamilkisiela/graphql-inspector/pull/2510)
   [`7944118e`](https://github.com/kamilkisiela/graphql-inspector/commit/7944118e8497bf8d6aabc9c31e3ea329bdcf3236)
   Thanks [@TuvalSimha](https://github.com/TuvalSimha)! - dependencies updates:
-  - Updated dependency [`tslib@2.5.3` ↗︎](https://www.npmjs.com/package/tslib/v/2.5.3) (from
-    `2.5.0`, in `dependencies`)
+  - Updated dependency [`tslib@2.5.3` ↗︎](https://www.npmjs.com/package/tslib/v/2.5.3) (from `2.5.0`,
+    in `dependencies`)
 - Updated dependencies
   [[`7944118e`](https://github.com/kamilkisiela/graphql-inspector/commit/7944118e8497bf8d6aabc9c31e3ea329bdcf3236),
   [`7944118e`](https://github.com/kamilkisiela/graphql-inspector/commit/7944118e8497bf8d6aabc9c31e3ea329bdcf3236)]:

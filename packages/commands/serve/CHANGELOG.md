@@ -1,5 +1,21 @@
 # @graphql-inspector/serve-command
 
+## 7.0.1
+
+### Patch Changes
+
+- [#2768](https://github.com/graphql-hive/graphql-inspector/pull/2768)
+  [`04a1846`](https://github.com/graphql-hive/graphql-inspector/commit/04a18468d064be8d414f428f3256c69f9f2c0058)
+  Thanks [@renovate](https://github.com/apps/renovate)! - dependencies updates:
+
+  - Updated dependency [`open@^10.2.0` ↗︎](https://www.npmjs.com/package/open/v/10.2.0) (from
+    `^8.4.2`, in `dependencies`)
+
+- Updated dependencies
+  [[`094cd96`](https://github.com/graphql-hive/graphql-inspector/commit/094cd96f3967bbd01c3f4fe63941ed5ac7e38089),
+  [`e2d499b`](https://github.com/graphql-hive/graphql-inspector/commit/e2d499b094b059ed132a2cd81b922c30e974bba6)]:
+  - @graphql-inspector/logger@7.0.1
+
 ## 7.0.0
 
 ### Major Changes
@@ -65,9 +81,8 @@
 - [#2812](https://github.com/kamilkisiela/graphql-inspector/pull/2812)
   [`eba0184`](https://github.com/kamilkisiela/graphql-inspector/commit/eba01849686f6e2f86e4767c36ed397638d869c5)
   Thanks [@renovate](https://github.com/apps/renovate)! - dependencies updates:
-  - Updated dependency
-    [`graphql-yoga@5.7.0` ↗︎](https://www.npmjs.com/package/graphql-yoga/v/5.7.0) (from `5.6.3`, in
-    `dependencies`)
+  - Updated dependency [`graphql-yoga@5.7.0` ↗︎](https://www.npmjs.com/package/graphql-yoga/v/5.7.0)
+    (from `5.6.3`, in `dependencies`)
 
 ## 5.0.5
 
@@ -76,9 +91,8 @@
 - [#2747](https://github.com/kamilkisiela/graphql-inspector/pull/2747)
   [`9c36138`](https://github.com/kamilkisiela/graphql-inspector/commit/9c3613806803343af8e3081ffc6fea243cea72b2)
   Thanks [@TuvalSimha](https://github.com/TuvalSimha)! - dependencies updates:
-  - Updated dependency
-    [`graphql-yoga@5.3.1` ↗︎](https://www.npmjs.com/package/graphql-yoga/v/5.3.1) (from `5.3.0`, in
-    `dependencies`)
+  - Updated dependency [`graphql-yoga@5.3.1` ↗︎](https://www.npmjs.com/package/graphql-yoga/v/5.3.1)
+    (from `5.3.0`, in `dependencies`)
 - Updated dependencies
   [[`9c36138`](https://github.com/kamilkisiela/graphql-inspector/commit/9c3613806803343af8e3081ffc6fea243cea72b2)]:
   - @graphql-inspector/logger@5.0.1
@@ -130,9 +144,8 @@
 - [#2719](https://github.com/kamilkisiela/graphql-inspector/pull/2719)
   [`50874f2`](https://github.com/kamilkisiela/graphql-inspector/commit/50874f2d35d0d5ffda133bb35bb7ce0f8cdb64c3)
   Thanks [@TuvalSimha](https://github.com/TuvalSimha)! - dependencies updates:
-  - Updated dependency
-    [`graphql-yoga@5.3.0` ↗︎](https://www.npmjs.com/package/graphql-yoga/v/5.3.0) (from `4.0.3`, in
-    `dependencies`)
+  - Updated dependency [`graphql-yoga@5.3.0` ↗︎](https://www.npmjs.com/package/graphql-yoga/v/5.3.0)
+    (from `4.0.3`, in `dependencies`)
 - Updated dependencies
   [[`50874f2`](https://github.com/kamilkisiela/graphql-inspector/commit/50874f2d35d0d5ffda133bb35bb7ce0f8cdb64c3)]:
   - @graphql-inspector/commands@5.0.0
@@ -146,8 +159,8 @@
   [`533ebfd4`](https://github.com/kamilkisiela/graphql-inspector/commit/533ebfd43a3b66dc55ff0789ae5b574e3802de11)
   Thanks [@TuvalSimha](https://github.com/TuvalSimha)! - dependencies updates:
 
-  - Updated dependency [`tslib@2.6.2` ↗︎](https://www.npmjs.com/package/tslib/v/2.6.2) (from
-    `2.6.0`, in `dependencies`)
+  - Updated dependency [`tslib@2.6.2` ↗︎](https://www.npmjs.com/package/tslib/v/2.6.2) (from `2.6.0`,
+    in `dependencies`)
 
 - [#2638](https://github.com/kamilkisiela/graphql-inspector/pull/2638)
   [`533ebfd4`](https://github.com/kamilkisiela/graphql-inspector/commit/533ebfd43a3b66dc55ff0789ae5b574e3802de11)
@@ -168,11 +181,10 @@
   [`bed4c437`](https://github.com/kamilkisiela/graphql-inspector/commit/bed4c4375ce1b9012ee57cb56e5472df97ea8734)
   Thanks [@TuvalSimha](https://github.com/TuvalSimha)! - dependencies updates:
 
-  - Updated dependency
-    [`graphql-yoga@4.0.3` ↗︎](https://www.npmjs.com/package/graphql-yoga/v/4.0.3) (from `3.9.1`, in
-    `dependencies`)
-  - Updated dependency [`tslib@2.6.0` ↗︎](https://www.npmjs.com/package/tslib/v/2.6.0) (from
-    `2.5.3`, in `dependencies`)
+  - Updated dependency [`graphql-yoga@4.0.3` ↗︎](https://www.npmjs.com/package/graphql-yoga/v/4.0.3)
+    (from `3.9.1`, in `dependencies`)
+  - Updated dependency [`tslib@2.6.0` ↗︎](https://www.npmjs.com/package/tslib/v/2.6.0) (from `2.5.3`,
+    in `dependencies`)
 
 - [#2569](https://github.com/kamilkisiela/graphql-inspector/pull/2569)
   [`bed4c437`](https://github.com/kamilkisiela/graphql-inspector/commit/bed4c4375ce1b9012ee57cb56e5472df97ea8734)
@@ -207,8 +219,8 @@
 - [#2510](https://github.com/kamilkisiela/graphql-inspector/pull/2510)
   [`7944118e`](https://github.com/kamilkisiela/graphql-inspector/commit/7944118e8497bf8d6aabc9c31e3ea329bdcf3236)
   Thanks [@TuvalSimha](https://github.com/TuvalSimha)! - dependencies updates:
-  - Updated dependency [`tslib@2.5.3` ↗︎](https://www.npmjs.com/package/tslib/v/2.5.3) (from
-    `2.5.0`, in `dependencies`)
+  - Updated dependency [`tslib@2.5.3` ↗︎](https://www.npmjs.com/package/tslib/v/2.5.3) (from `2.5.0`,
+    in `dependencies`)
 - Updated dependencies
   [[`7944118e`](https://github.com/kamilkisiela/graphql-inspector/commit/7944118e8497bf8d6aabc9c31e3ea329bdcf3236),
   [`7944118e`](https://github.com/kamilkisiela/graphql-inspector/commit/7944118e8497bf8d6aabc9c31e3ea329bdcf3236),
@@ -247,9 +259,8 @@
   [`09214509`](https://github.com/kamilkisiela/graphql-inspector/commit/09214509bf938cfc9472288d08cea92cad116857)
   Thanks [@TuvalSimha](https://github.com/TuvalSimha)! - dependencies updates:
 
-  - Updated dependency
-    [`graphql-yoga@3.9.0` ↗︎](https://www.npmjs.com/package/graphql-yoga/v/3.9.0) (from `^3.9.0`,
-    in `dependencies`)
+  - Updated dependency [`graphql-yoga@3.9.0` ↗︎](https://www.npmjs.com/package/graphql-yoga/v/3.9.0)
+    (from `^3.9.0`, in `dependencies`)
   - Updated dependency [`tslib@2.5.0` ↗︎](https://www.npmjs.com/package/tslib/v/2.5.0) (from
     `^2.0.0`, in `dependencies`)
 
@@ -267,9 +278,8 @@
   [`2b348909`](https://github.com/kamilkisiela/graphql-inspector/commit/2b348909abfe41a2fc45555d37c7e6f3d94e94b7)
   Thanks [@TuvalSimha](https://github.com/TuvalSimha)! - dependencies updates:
 
-  - Updated dependency
-    [`graphql-yoga@3.9.1` ↗︎](https://www.npmjs.com/package/graphql-yoga/v/3.9.1) (from `3.9.0`, in
-    `dependencies`)
+  - Updated dependency [`graphql-yoga@3.9.1` ↗︎](https://www.npmjs.com/package/graphql-yoga/v/3.9.1)
+    (from `3.9.0`, in `dependencies`)
 
 - [#2448](https://github.com/kamilkisiela/graphql-inspector/pull/2448)
   [`89db2b41`](https://github.com/kamilkisiela/graphql-inspector/commit/89db2b413cbe6f7e268342cef281a86b52dff506)
