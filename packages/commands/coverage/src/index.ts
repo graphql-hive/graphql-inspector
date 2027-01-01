@@ -135,34 +135,28 @@ function outputJSON(coverage: SchemaCoverage): string {
 function renderCoverage(coverage: SchemaCoverage) {
   Logger.info('Schema coverage based on documents:\n');
 
-  for (const typeName in coverage.types) {
-    if (Object.prototype.hasOwnProperty.call(coverage.types, typeName)) {
-      const typeCoverage = coverage.types[typeName];
+  // Input types follow output types; their hits come from literal values only
+  for (const typeCoverage of [
+    ...Object.values(coverage.types),
+    ...Object.values(coverage.inputTypes),
+  ]) {
+    Logger.log(
+      [
+        chalk.grey(getTypePrefix(typeCoverage.type)),
+        chalk.bold(typeCoverage.type.name),
+        chalk.grey('{'),
+      ].join(' '),
+    );
 
-      Logger.log(
-        [
-          chalk.grey(getTypePrefix(typeCoverage.type)),
-          chalk.bold(String(typeName)),
-          chalk.grey('{'),
-        ].join(' '),
-      );
-
-      for (const childName in typeCoverage.children) {
-        if (Object.prototype.hasOwnProperty.call(typeCoverage.children, childName)) {
-          const childCoverage = typeCoverage.children[childName];
-
-          if (childCoverage.hits) {
-            Logger.log(
-              [indent(childName, 2), chalk.italic.grey(`x ${childCoverage.hits}`)].join(' '),
-            );
-          } else {
-            Logger.log([chalk.redBright(indent(childName, 2)), chalk.italic.grey('x 0')].join(' '));
-          }
-        }
+    for (const [childName, childCoverage] of Object.entries(typeCoverage.children)) {
+      if (childCoverage.hits) {
+        Logger.log([indent(childName, 2), chalk.italic.grey(`x ${childCoverage.hits}`)].join(' '));
+      } else {
+        Logger.log([chalk.redBright(indent(childName, 2)), chalk.italic.grey('x 0')].join(' '));
       }
-
-      Logger.log(chalk.grey('}\n'));
     }
+
+    Logger.log(chalk.grey('}\n'));
   }
 
   const logStatsResult: { method: string; result: string }[] = [
@@ -187,6 +181,35 @@ function renderCoverage(coverage: SchemaCoverage) {
       result: `${
         coverage.stats.numFields > 0
           ? ((coverage.stats.numFiledsCovered / coverage.stats.numFields) * 100).toFixed(1)
+          : 'N/A'
+      }%`,
+    },
+    {
+      method: 'Input types covered',
+      result: `${
+        coverage.stats.numInputTypes > 0
+          ? ((coverage.stats.numInputTypesCovered / coverage.stats.numInputTypes) * 100).toFixed(1)
+          : 'N/A'
+      }%`,
+    },
+    {
+      method: 'Input types covered fully',
+      result: `${
+        coverage.stats.numInputTypes > 0
+          ? (
+              (coverage.stats.numInputTypesCoveredFully / coverage.stats.numInputTypes) *
+              100
+            ).toFixed(1)
+          : 'N/A'
+      }%`,
+    },
+    {
+      method: 'Input fields covered',
+      result: `${
+        coverage.stats.numInputFields > 0
+          ? ((coverage.stats.numInputFieldsCovered / coverage.stats.numInputFields) * 100).toFixed(
+              1,
+            )
           : 'N/A'
       }%`,
     },

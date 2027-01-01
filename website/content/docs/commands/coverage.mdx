@@ -42,6 +42,13 @@ graphql-inspector coverage DOCUMENTS SCHEMA
 Depending on enabled flags, a printed GraphQL Schema with stats per each field and overall stats, a
 JSON file with data.
 
+After the object and interface types, the output lists each input object type (prefixed with
+`input`) and how many times each of its fields is used. Input fields are counted only when they are
+written as literal values in documents, in arguments (including nested objects and lists of objects)
+or in variable default values. A field passed through a variable, as in `search(filter: $filter)`,
+counts as a hit for the `filter` argument but not for the fields of its input type. In the JSON
+file, this data is under `inputTypes`.
+
 ## Examples
 
 Compare your local schema against a remote server:
@@ -61,6 +68,11 @@ graphql-inspector coverage example/documents/post.graphql example/schemas/new-va
 - Fields covered: This shows the percentage of fields in your schema that have been covered by your
   tests. In your case, you have achieved 50% coverage for fields, which means that only half of the
   fields in your schema have been tested.
+- Input types covered: The percentage of input object types with at least one field used in a
+  literal value.
+- Input types covered fully: The percentage of input object types with all of their fields used in
+  literal values.
+- Input fields covered: The percentage of input object fields used in literal values.
 - Total Queries: The number of fields on your schema's query root type (`Query` by default, or the
   type set with `schema { query: ... }`).
 - Covered Queries: How many of those query fields are selected at least once in your documents.
